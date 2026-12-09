@@ -181,6 +181,20 @@ As built (step 8):
   - Touch devices: into a Blob, then a "Save file" button. The share sheet needs a fresh tap, and the one that started the download has expired by the time it finishes. Over 400 MB the in-app download is disabled on touch devices to avoid running out of memory, and the Open link is offered instead.
 - Closing the sheet cancels a download in progress. `saveFile` in `src/lib/save.ts` is shared with the sample log export.
 
+### 7. PWA, Media Session, polish
+
+As built (step 9):
+
+- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is a plain record with an amber label. `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
+- Vite `base: './'`, so the build runs from any folder, such as a GitHub Pages project path.
+- `public/sw.js` is hand-written (no plugin). It is registered only in production builds and needs HTTPS or localhost, so it does nothing over the LAN dev server.
+  - Pages are network first, falling back to the cached shell, so the app opens offline and updates arrive on the next load.
+  - Hashed assets are cache first (newest 80 kept).
+  - Everything on archive.org is left alone (range requests, huge files, and opaque thumbnails that eat quota).
+  - Bump the cache names to force a clean cache.
+- Media Session (`features/player/useMediaSession.ts`): title, artist, album and artwork; play, pause, previous and next track, and seek-to; position state; and the tab title. On a record with several files the file is the title and the record is the album. Skip ±10 s handlers are deliberately left out, because iOS would show them in place of previous and next.
+- Desktop keys (`useShortcuts.ts`), only when nothing is focused and no dialog is open: Space plays or pauses, the left and right arrows skip 10 s, Shift with an arrow changes track, and L toggles the loop.
+
 ## Waveform approach
 
 1. Fetch the small MP3 derivative.

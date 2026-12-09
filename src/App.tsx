@@ -6,12 +6,16 @@ import { LibraryPage } from '@/features/library/LibraryPage'
 import { FullPlayer } from '@/features/player/FullPlayer'
 import { PlayerBar } from '@/features/player/PlayerBar'
 import { QueuePanel } from '@/features/player/QueuePanel'
+import { useMediaSession } from '@/features/player/useMediaSession'
+import { useShortcuts } from '@/features/player/useShortcuts'
 import { routes, useRoute, type Route } from '@/lib/router'
 
 const pages: Record<Route, () => React.JSX.Element> = { home: HomePage, crate: CratePage, library: LibraryPage }
 
 export default function App() {
   const route = useRoute()
+  useMediaSession()
+  useShortcuts()
   const [expanded, setExpanded] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
   // On phones the queue and the full player share the main area, so opening one closes the other.
