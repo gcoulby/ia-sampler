@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, ListMusic, LoaderCircle, Pause, Play, Repeat, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react'
 import { usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
+import { SaveButton } from '@/features/library/SaveButton'
 import { cn } from '@/lib/utils'
 import { metaLine, RATES } from './names'
 import { Scrubber } from './Scrubber'
@@ -54,6 +55,7 @@ export function PlayerBar({ expanded, onToggleExpanded, queueOpen, onToggleQueue
             <span className={cn('block truncate text-xs', p.error ? 'text-destructive' : 'text-muted-foreground')}>{p.error ?? metaLine(track)}</span>
           </span>
         </button>
+        <SaveButton />
         <div className="flex md:hidden">
           <Toggle on={queueOpen} label="Queue" onClick={onToggleQueue}>
             <ListMusic className="size-5" />

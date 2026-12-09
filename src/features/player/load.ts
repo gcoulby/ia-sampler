@@ -12,6 +12,12 @@ export function stubFromSearch(item: SearchItem, fallbackKind: MediaKind): Track
   }
 }
 
+/** Narrows to the pinned file, or keeps them all if it has gone from the item. */
+function pinned<T extends { name: string }>(files: T[], only: string | undefined): T[] {
+  const match = only ? files.filter((f) => f.name === only) : []
+  return match.length ? match : files
+}
+
 export async function loadTrack(stub: TrackStub): Promise<Track> {
   const item = await getItem(stub.identifier)
   const kind = kindOf(item)
@@ -22,7 +28,7 @@ export async function loadTrack(stub: TrackStub): Promise<Track> {
     creator: item.creator ?? stub.creator,
     year: item.year ?? stub.year,
     kind,
-    files: playableFiles(item.files, kind).map((f) => ({
+    files: pinned(playableFiles(item.files, kind), stub.onlyFile).map((f) => ({
       name: f.name,
       streamUrl: fileUrl(item.identifier, f.name),
       length: f.length,

@@ -17,6 +17,8 @@ export interface Track {
   year?: number
   kind: MediaKind
   thumbnailUrl?: string
+  /** Play just this file of the item, as for a library entry, rather than every file. */
+  onlyFile?: string
   files: TrackFile[]
 }
 

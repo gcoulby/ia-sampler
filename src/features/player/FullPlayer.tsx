@@ -3,6 +3,7 @@ import { hasFiles, usePlayer } from '@/audio/player-context'
 import { usePeaks } from '@/audio/usePeaks'
 import { Artwork } from '@/components/Artwork'
 import { formatTime } from '@/lib/time'
+import { SaveButton } from '@/features/library/SaveButton'
 import { cn } from '@/lib/utils'
 import { LoopEditor } from './LoopEditor'
 import { displayName, metaLine, RATES } from './names'
@@ -47,15 +48,18 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
           )}
         </div>
 
-        <div className="min-w-0">
-          <h2 className="line-clamp-2 text-xl font-semibold">{track.title}</h2>
-          <p className="truncate text-muted-foreground">{metaLine(track)}</p>
-          {files.length > 1 && file && (
-            <p className="truncate text-sm text-muted-foreground">
-              {p.fileIndex + 1}/{files.length} · {displayName(file.name)}
-            </p>
-          )}
-          {p.error && <p className="mt-1 text-sm text-destructive">{p.error}</p>}
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="line-clamp-2 text-xl font-semibold">{track.title}</h2>
+            <p className="truncate text-muted-foreground">{metaLine(track)}</p>
+            {files.length > 1 && file && (
+              <p className="truncate text-sm text-muted-foreground">
+                {p.fileIndex + 1}/{files.length} · {displayName(file.name)}
+              </p>
+            )}
+            {p.error && <p className="mt-1 text-sm text-destructive">{p.error}</p>}
+          </div>
+          <SaveButton className="-mr-2 size-11" iconClassName="size-7" />
         </div>
 
         <div className="mt-5">

@@ -123,6 +123,15 @@ Known risks to test early:
 - Simple lists: Saved, Sampled. Optional user tags.
 - Stores identifier, title, creator, year, the chosen file, and thumbnail URL.
 
+As built (step 5):
+
+- A save is one item pinned to one file (the one playing), keyed `{identifier}/{file}` in the IndexedDB `saved` store (db version 2). On a 142-track compilation you save the track, not the record.
+- Save is the + / tick in the player bar and the full player, disabled until the file list has loaded.
+- Playing from the library queues the visible (filtered) list. Each entry plays only its saved file (`TrackStub.onlyFile`), so next and previous move between saved entries. If the file has gone from the item, all its files play.
+- Library page: newest first, a text filter (title, creator, file, tags), tag chips, and a "..." per row for tags and Remove. Tags are trimmed and de-duplicated ignoring case.
+- State lives in a module-level store (`useLibrary`, `useSyncExternalStore`), so every save button stays in step.
+- The Sampled list arrives with the sample log (step 7).
+
 ### 5. Sample log
 
 - Mark an item as sampled with a date and free-text note (MPC pad, project name, section used).
