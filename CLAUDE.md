@@ -4,7 +4,11 @@
 
 A Spotify-simple web app for browsing and playing audio and video from the Internet Archive (IA). Built for digging through old vinyl rips, radio and film audio, and quickly auditioning material to sample on an Akai MPC.
 
-Working name: **Crate**. Change it freely.
+Name: **Rummage** (renamed from the working name Crate on 2026-12-09). The point is to digitise finding a gem in a charity shop record bin. "Crate" is now only the random-crate feature and tab.
+
+Stored data keeps its old internal names, which must not change, or existing libraries are orphaned:
+- the IndexedDB database `crate`;
+- the `crate:` localStorage keys.
 
 The owner is a producer, not a casual listener. Speed of audition, saving finds, and tracking what has been sampled matter more than polish or social features.
 
@@ -197,7 +201,7 @@ As built (step 9):
 
 ### Identity and deployment
 
-- Name **Crate**, wordmark "crate." (lowercase Geist Bold, amber full stop). The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
+- Name **Rummage**, wordmark "rummage." (lowercase Geist Bold, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
 - The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.

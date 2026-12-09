@@ -1,7 +1,7 @@
 {
-  "name": "Crate",
-  "short_name": "Crate",
-  "description": "Dig the Internet Archive for samples: search, audition, loop and log what you sample.",
+  "name": "Rummage",
+  "short_name": "Rummage",
+  "description": "The charity shop record bin, online: dig the Internet Archive for samples, then audition, loop and log what you find.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

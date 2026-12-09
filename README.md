@@ -2,12 +2,12 @@
   <img src="brand/mark.svg" alt="" width="112" height="112">
 </p>
 
-<h1 align="center">crate.</h1>
+<h1 align="center">rummage.</h1>
 
-<p align="center"><strong>Dig the Internet Archive for samples.</strong></p>
+<p align="center"><strong>Crate digging for samples on the Internet Archive.</strong></p>
 
 <p align="center">
-  <a href="https://gcoulby.github.io/ia-sampler/"><strong>Open Crate</strong></a>
+  <a href="https://gcoulby.github.io/ia-sampler/"><strong>Open Rummage</strong></a>
   ·
   <a href="#install-it-on-your-phone">Install on your phone</a>
   ·
@@ -16,7 +16,9 @@
 
 ---
 
-Crate is a free web app for digging through the Internet Archive's audio and video (old vinyl rips, 78s, radio shows, film soundtracks) and auditioning it quickly for sampling. It works like a music player, but it is built for producers:
+You know the feeling: a charity shop record bin, a stack of sleeves nobody has touched in years, and somewhere in there a break, a vocal or a strange little string line that nobody else has sampled. Rummage is that bin, filled from the Internet Archive's millions of forgotten recordings: vinyl rips, 78s, radio shows and film soundtracks.
+
+Rummage is a free web app. Pull a random crate or search for something specific, then audition it quickly. It works like a music player, but it is built for producers:
 
 - set a loop on a waveform;
 - change speed with the pitch following, as on a sampler;
@@ -27,7 +29,7 @@ Crate is a free web app for digging through the Internet Archive's audio and vid
 There is no account and no server. Everything runs in your browser and talks straight to archive.org. Your library and sample log stay on your device.
 
 <p align="center">
-  <img src="docs/screenshots/desktop-player.png" alt="Crate on desktop: a 1933 Mae West 78 in the full player, with a waveform, a loop set from 0:41.200 to 0:44.850 and a zoomed loop view" width="100%">
+  <img src="docs/screenshots/desktop-player.png" alt="Rummage on desktop: a 1933 Mae West 78 in the full player, with a waveform, a loop set from 0:41.200 to 0:44.850 and a zoomed loop view" width="100%">
 </p>
 
 <p align="center">
@@ -71,13 +73,13 @@ Tap an entry to reopen the track already looping that section. You can export th
 
 Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Export the sample log from Library, then Sampled, if you want a copy.
 
-Crate makes requests only to archive.org. It has no analytics and no tracking.
+Rummage makes requests only to archive.org. It has no analytics and no tracking.
 
 ## A note on rights
 
-The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Crate's clearance field helps you keep track; it does not tell you whether something is cleared.
+The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Rummage's clearance field helps you keep track; it does not tell you whether something is cleared.
 
-Crate is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
+Rummage is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
 
 ## Development
 
@@ -132,7 +134,7 @@ The build uses relative paths, so it works from any folder. The social-preview t
 
 ## Identity
 
-- **Name:** Crate, written as the wordmark **crate.**: lowercase Geist Bold with tight tracking and an amber full stop.
+- **Name:** Rummage, written as the wordmark **rummage.**: lowercase Geist Bold with tight tracking and an amber full stop. (It was called Crate while it was being built; "Crate" is now the name of the random-crate tab.)
 - **Mark:** a record lifted out of a crate, the same picture as the crate view in the app.
 
 | | Colour | Use |

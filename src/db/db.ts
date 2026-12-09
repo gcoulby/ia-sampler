@@ -17,6 +17,7 @@ interface CrateDB extends DBSchema {
 let dbPromise: Promise<IDBPDatabase<CrateDB>> | null = null
 
 export function db(): Promise<IDBPDatabase<CrateDB>> {
+  // Named 'crate' from before the app was renamed Rummage. Keep it: renaming would orphan existing data.
   dbPromise ??= openDB<CrateDB>('crate', 4, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) d.createObjectStore('peaks')

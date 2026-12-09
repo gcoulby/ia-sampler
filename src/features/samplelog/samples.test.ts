@@ -78,7 +78,7 @@ describe('csv', () => {
 describe('json', () => {
   it('wraps entries with version and links', () => {
     const out = JSON.parse(toJson([entry()], url, new Date('2026-12-09T10:00:00Z')))
-    expect(out).toMatchObject({ app: 'Crate', kind: 'sample-log', version: 1, exportedAt: '2026-12-09T10:00:00.000Z' })
+    expect(out).toMatchObject({ app: 'Rummage', kind: 'sample-log', version: 1, exportedAt: '2026-12-09T10:00:00.000Z' })
     expect(out.samples[0]).toMatchObject({ id: 'id1', url: 'https://archive.org/details/rec1', loop: { start: 12.3456, end: 14 } })
   })
 })

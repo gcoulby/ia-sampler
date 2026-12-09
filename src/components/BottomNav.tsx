@@ -28,7 +28,7 @@ export function BottomNav({ current, onNavigate, variant }: Props) {
       )}
     >
       {rail && (
-        <a href={hrefFor('home')} onClick={onNavigate} aria-label="Crate home" className="px-2 pt-1 pb-4">
+        <a href={hrefFor('home')} onClick={onNavigate} aria-label="Rummage home" className="px-2 pt-1 pb-4">
           <Logo />
         </a>
       )}

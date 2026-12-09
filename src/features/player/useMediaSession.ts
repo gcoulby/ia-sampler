@@ -36,7 +36,7 @@ export function useMediaSession(): void {
   const artwork = p.track?.thumbnailUrl
 
   useEffect(() => {
-    document.title = title ? `${title} · Crate` : 'Crate'
+    document.title = title ? `${title} · Rummage` : 'Rummage'
     if (!('mediaSession' in navigator)) return
     navigator.mediaSession.metadata = title
       ? new MediaMetadata({ title, artist, album, artwork: artwork ? [{ src: artwork, sizes: '180x180' }] : [] })

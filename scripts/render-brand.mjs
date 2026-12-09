@@ -20,7 +20,7 @@ const chrome =
   'google-chrome'
 
 const port = 9400 + Math.floor(Math.random() * 500)
-const profile = mkdtempSync(path.join(tmpdir(), 'crate-brand-'))
+const profile = mkdtempSync(path.join(tmpdir(), 'rummage-brand-'))
 const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--allow-file-access-from-files', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`], { stdio: 'ignore' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
