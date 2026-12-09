@@ -62,13 +62,13 @@ Verify each of these against live responses before building on them. Do not trus
 - Useful collections to start with (check they exist and are populated): `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`, `prelinger` (video)
 - Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
 
-### Spike findings (2026-12-09, desktop Chrome headless + curl; iOS Safari not yet tested)
+### Spike findings (2026-12-09, desktop Chrome headless, curl, and iOS Safari on the owner's iPhone: all browser tests pass on both)
 
 Spike page: `spike/index.html` (throwaway). Run `python3 -m http.server 5299` in `spike/` and open it.
 
 - CORS is fine everywhere that matters. `advancedsearch`, `metadata`, `download` (302 and the final host) all send `Access-Control-Allow-Origin: *`. Full `fetch` of the MP3 plus `decodeAudioData` works (5.7 MB, 3.7 min decoded in ~370 ms). `<audio crossOrigin="anonymous">` works, so `MediaElementAudioSourceNode` is available.
 - Downloads redirect to `dn*.ca.archive.org` as well as `dn*.us.archive.org`. Do not hard-code a host.
-- The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` worked in Chrome, where Range counts as a safelisted header. That has not been confirmed in Safari, so treat chunked range decoding as unverified.
+- The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` works in both Chrome and iOS Safari (206, no preflight), so chunked range decoding for long files is viable.
 - Thumbnails (`services/img`) have no CORS header. Fine for `<img>`, but they cannot be read into a canvas.
 - `length` in metadata comes in mixed formats: seconds (`"181.27"`) or `"mm:ss"` (`"03:01"`). Parse both, and expect `hh:mm:ss` too.
 - Items often hold several VBR MP3s (for example different EQ transfers of one 78). Originals are often huge WAVs, around 280 MB for 3 min. Always show the size before downloading.
