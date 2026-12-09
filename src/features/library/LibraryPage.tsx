@@ -8,7 +8,9 @@ import { displayName, metaLine } from '@/features/player/names'
 import { allTags, filterSaved, savedKey, stubFromSaved, type SavedItem } from './saved'
 import { TagEditor } from './TagEditor'
 import { remove, setTags, useLibrary } from './useLibrary'
+import { DigsList } from '@/features/crate/DigsList'
 import { SampledList } from '@/features/samplelog/SampledList'
+import { hrefFor, useSubRoute } from '@/lib/router'
 
 function Row({ item, active, editing, onPlay, onEdit }: { item: SavedItem; active: boolean; editing: boolean; onPlay: () => void; onEdit: () => void }) {
   // The file name says more than the record title for compilations, so show it when there is one.
@@ -111,27 +113,29 @@ function SavedList() {
   )
 }
 
-type Tab = 'saved' | 'sampled'
+const tabs = [
+  ['saved', 'Saved'],
+  ['sampled', 'Sampled'],
+  ['digs', 'Digs'],
+] as const
+type Tab = (typeof tabs)[number][0]
 
 export function LibraryPage() {
-  const [tab, setTab] = useState<Tab>('saved')
+  // The tab lives in the address (#/library/digs), so other pages can link to it.
+  const sub = useSubRoute()
+  const tab: Tab = tabs.find(([t]) => t === sub)?.[0] ?? 'saved'
   return (
     <div className="pb-4">
       <div className="px-4 pt-4">
         <h1 className="text-2xl font-bold">Library</h1>
         <div role="tablist" aria-label="Library" className="mt-3 flex gap-2">
-          {(
-            [
-              ['saved', 'Saved'],
-              ['sampled', 'Sampled'],
-            ] as const
-          ).map(([t, label]) => (
+          {tabs.map(([t, label]) => (
             <button
               key={t}
               type="button"
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              onClick={() => location.replace(hrefFor('library', t))}
               className={cn('h-9 rounded-full px-4 text-sm font-medium', tab === t ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground')}
             >
               {label}
@@ -139,7 +143,7 @@ export function LibraryPage() {
           ))}
         </div>
       </div>
-      {tab === 'saved' ? <SavedList /> : <SampledList />}
+      {tab === 'saved' ? <SavedList /> : tab === 'sampled' ? <SampledList /> : <DigsList />}
     </div>
   )
 }

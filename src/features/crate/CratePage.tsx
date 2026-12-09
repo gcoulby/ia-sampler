@@ -1,16 +1,18 @@
-import { Box, Dices, GalleryHorizontal, Play } from 'lucide-react'
+import { Box, ChevronRight, Dices, GalleryHorizontal, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { collections } from '@/api/collections'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 import { Chip } from '@/components/Chip'
-import { getRecentCrates, putCrate } from '@/db/db'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
+import { hrefFor } from '@/lib/router'
 import { cn } from '@/lib/utils'
-import { buildCrate, type CrateRecord } from './buildCrate'
+import { buildCrate } from './buildCrate'
 import { CrateRifle } from './CrateRifle'
+import { describe } from './describe'
 import { DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
+import { addCrate, useCrates } from './useCrates'
 
 const DECADES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
 const OPTIONS_KEY = 'crate:options'
@@ -36,8 +38,6 @@ function loadOptions(): CrateSpec {
   }
 }
 
-const collectionLabel = (id: string) => collections.find((c) => c.id === id)?.label ?? id
-const describe = (spec: CrateSpec) => [spec.collections.map(collectionLabel).join(', '), spec.decade ? `${spec.decade}s` : null].filter(Boolean).join(' · ')
 
 function Card({ stub, active, onPlay }: { stub: TrackStub; active: boolean; onPlay: () => void }) {
   return (
@@ -72,8 +72,7 @@ function CardSkeleton() {
 export function CratePage() {
   const player = usePlayer()
   const [options, setOptions] = useState(loadOptions)
-  const [crate, setCrate] = useState<CrateRecord | null>(null)
-  const [recent, setRecent] = useState<CrateRecord[]>([])
+  const { current: crate, crates } = useCrates()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [position, setPosition] = useState(0)
@@ -81,16 +80,15 @@ export function CratePage() {
   const strip = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
 
-  // Reopen the most recent crate, so the tab looks as it was left.
+  // A different dig (a new one, or one opened from the Library) starts at its first record.
+  const [shownId, setShownId] = useState(crate?.id)
+  if (crate?.id !== shownId) {
+    setShownId(crate?.id)
+    setPosition(0)
+  }
   useEffect(() => {
-    getRecentCrates().then(
-      (list) => {
-        setRecent(list)
-        setCrate((c) => c ?? list[0] ?? null)
-      },
-      () => {}, // storage unavailable: crates simply are not kept
-    )
-  }, [])
+    strip.current?.scrollTo({ left: 0 })
+  }, [shownId])
 
   const updateOptions = (next: CrateSpec) => {
     setOptions(next)
@@ -102,12 +100,6 @@ export function CratePage() {
     // Keep at least one collection selected.
     if (has && options.collections.length === 1) return
     updateOptions({ ...options, collections: has ? options.collections.filter((c) => c !== id) : [...options.collections, id] })
-  }
-
-  const show = (c: CrateRecord) => {
-    setCrate(c)
-    setPosition(0)
-    strip.current?.scrollTo({ left: 0 })
   }
 
   const generate = async () => {
@@ -123,12 +115,10 @@ export function CratePage() {
         setError('Nothing found for those choices. Try another decade or add a collection.')
         return
       }
-      show(c)
-      setRecent((r) => [c, ...r.filter((x) => x.id !== c.id)])
-      putCrate(c).catch(() => {})
+      addCrate(c)
     } catch (err) {
       if (ctrl.signal.aborted) return
-      setError(err instanceof Error ? err.message : 'Could not build a crate.')
+      setError(err instanceof Error ? err.message : 'Could not dig anything up. Try again.')
     } finally {
       if (pending.current === ctrl) setLoading(false)
     }
@@ -147,8 +137,8 @@ export function CratePage() {
   return (
     <div className="pb-6">
       <div className="flex items-center justify-between px-4 pt-4">
-        <h1 className="text-2xl font-bold">Crate</h1>
-        <div role="radiogroup" aria-label="Crate view" className="flex rounded-full bg-card p-1">
+        <h1 className="text-2xl font-bold">Dig</h1>
+        <div role="radiogroup" aria-label="Dig view" className="flex rounded-full bg-card p-1">
           {(
             [
               ['strip', 'Cards', GalleryHorizontal],
@@ -174,8 +164,12 @@ export function CratePage() {
           ))}
         </div>
       </div>
+      <p className="mt-1 max-w-prose px-4 text-sm text-muted-foreground">
+        The charity shop bin, online. Each dig pulls {DEFAULT_CRATE_SIZE} records at random from the collections you pick, so you hear things you would never think to search for. Flip
+        through, play anything that catches your ear, and save the gems. Every dig is kept in your Library.
+      </p>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {collections.map((c) => (
           <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
             {c.label}
@@ -201,16 +195,20 @@ export function CratePage() {
           className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-60 md:w-auto md:px-8"
         >
           <Dices className={cn('size-5', loading && 'animate-spin')} />
-          {loading ? 'Digging…' : 'New crate'}
+          {loading ? 'Digging…' : 'New dig'}
         </button>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </div>
+
+      {!loading && !crate && !error && (
+        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New dig.</p>
+      )}
 
       {(loading || crate) && (
         <section className="mt-6">
           <div className="flex items-baseline justify-between gap-3 px-4">
             <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {loading ? 'Building a crate…' : crate && `${describe(crate.spec)} · ${crate.id}`}
+              {loading ? 'Digging…' : crate && `${describe(crate.spec)} · ${crate.id}`}
             </p>
             {!loading && crate && (
               <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
@@ -239,40 +237,20 @@ export function CratePage() {
             <div className="mt-3 px-4">
               <button type="button" onClick={() => play(0)} className="flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium">
                 <Play className="size-4 fill-current" strokeWidth={0} />
-                Play crate
+                Play all
               </button>
             </div>
           )}
         </section>
       )}
 
-      {recent.length > 1 && (
-        <section className="mt-8">
-          <h2 className="px-4 text-sm font-medium text-muted-foreground">Recent crates</h2>
-          <ul className="mt-1">
-            {recent.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => show(c)}
-                  className={cn('flex w-full items-center gap-3 px-4 py-2 text-left active:bg-card', c.id === crate?.id && 'text-primary')}
-                >
-                  <div className="grid size-12 shrink-0 grid-cols-2 overflow-hidden rounded">
-                    {c.items.slice(0, 4).map((s) => (
-                      <Artwork key={s.identifier} src={s.thumbnailUrl} className="size-6 rounded-none" />
-                    ))}
-                  </div>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{describe(c.spec)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {c.items.length} records · {new Date(c.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {c.id}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {crates.length > 1 && (
+        <a href={hrefFor('library', 'digs')} className="mx-4 mt-6 flex items-center justify-between rounded-lg bg-card px-4 py-3 text-sm hover:bg-muted">
+          <span>
+            Your digs <span className="text-muted-foreground">· {crates.length}</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </a>
       )}
     </div>
   )

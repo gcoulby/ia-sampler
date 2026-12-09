@@ -4,7 +4,11 @@
 
 A Spotify-simple web app for browsing and playing audio and video from the Internet Archive (IA). Built for digging through old vinyl rips, radio and film audio, and quickly auditioning material to sample on an Akai MPC.
 
-Working name: **Crate**. Change it freely.
+Name: **Dig** (renamed from the working name Crate on 2026-12-09, briefly Rummage). The point is to digitise finding a gem in a charity shop record bin. The random-records page is also called **Dig**, and one random set is "a dig". In code a dig is still a **crate**: `features/crate`, `CrateRecord`, `buildCrate` and the `crates` store.
+
+Stored data keeps its old internal names, which must not change, or existing libraries are orphaned:
+- the IndexedDB database `crate`;
+- the `crate:` localStorage keys.
 
 The owner is a producer, not a casual listener. Speed of audition, saving finds, and tracking what has been sampled matter more than polish or social features.
 
@@ -113,8 +117,10 @@ As built (step 6):
   3. It picks a random page of 50 within the 10k window. Search uses `sort[]=identifier asc`, so page contents are stable.
   4. It takes distinct items at random from each page, topping up from leftovers.
 - `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
-- Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. The newest 30 are kept, and the latest reopens on load. Reopening never re-queries IA.
-- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play crate" (queues the crate), and Recent crates.
+- Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. Every one is kept until deleted (no cap; each is a few KB), and the latest reopens on load. Reopening never re-queries IA. `useCrates` is a module-level store shared by the Dig page and the Library.
+- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the dig), and a "Your digs" link.
+- Library has a **Digs** tab (`DigsList.tsx`): every dig, newest first. Tap a dig to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/digs`).
+- The route is `#/dig`; the old `#/crate` still works through an alias in `lib/router.ts`.
 - Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
   - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).
   - Controls: drag down or swipe left to flip records towards you; a flick carries on up to 4 records. The wheel and arrow keys also flip. Tap the front record to play it, or tap one peeking out behind to jump there.
@@ -197,7 +203,7 @@ As built (step 9):
 
 ### Identity and deployment
 
-- Name **Crate**, wordmark "crate." (lowercase Geist Bold, amber full stop). The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
+- Name **Dig**, wordmark "Dig." (Geist Bold, capital D, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
 - The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
@@ -228,7 +234,7 @@ Fallbacks:
 
 ## Design
 
-- Dark, flat, minimal. Close to Spotify's layout: bottom nav (Home, Crate, Library), mini-player above it.
+- Dark, flat, minimal. Close to Spotify's layout: bottom nav (Home, Dig, Library), mini-player above it.
 - Large tap targets. Designed for one-handed phone use first, desktop second.
 - No onboarding, no empty-state marketing copy.
 - Fast. Show something within a second. Use skeletons rather than spinners.

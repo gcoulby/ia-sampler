@@ -157,7 +157,7 @@ export function toCsv(entries: readonly SampleEntry[], pageUrl: (identifier: str
 export function toJson(entries: readonly SampleEntry[], pageUrl: (identifier: string) => string, exportedAt = new Date()): string {
   return JSON.stringify(
     {
-      app: 'Crate',
+      app: 'Dig',
       kind: 'sample-log',
       version: 1,
       exportedAt: exportedAt.toISOString(),

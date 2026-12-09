@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** The Crate mark: a record lifted out of a crate. Source: brand/mark.svg (simplified for small sizes). */
+/** The Dig mark: a record lifted out of a crate. Source: brand/mark.svg (simplified for small sizes). */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
@@ -12,13 +12,13 @@ export function Mark({ className }: { className?: string }) {
   )
 }
 
-/** Mark and wordmark: lowercase "crate" with an amber full stop. */
+/** Mark and wordmark: "Dig" with an amber full stop. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('flex items-center gap-2', className)}>
       <Mark className="size-8" />
       <span className="text-xl font-bold tracking-tight">
-        crate<span className="text-primary">.</span>
+        Dig<span className="text-primary">.</span>
       </span>
     </span>
   )
