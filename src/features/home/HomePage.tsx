@@ -1,10 +1,12 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { collections } from '@/api/collections'
-import { thumbnailUrl, type MediaKind } from '@/api/ia'
+import type { MediaKind } from '@/api/ia'
 import { usePlayer } from '@/audio/player-context'
 import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
+import { SaveToggle } from '@/features/library/SaveButton'
 import { stubFromSearch } from '@/features/player/load'
+import { metaLine } from '@/features/player/names'
 import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
 import { useSearch } from './useSearch'
@@ -17,6 +19,7 @@ export function HomePage() {
   const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
   const query = useDebounced(text.trim(), 400)
   const results = useSearch(query, kind, collection)
+  const stubs = useMemo(() => results.items.map((i) => stubFromSearch(i, kind)), [results.items, kind])
   const player = usePlayer()
   const sentinel = useRef<HTMLDivElement>(null)
 
@@ -92,14 +95,15 @@ export function HomePage() {
       )}
 
       <ul>
-        {results.items.map((item, index) => (
-          <li key={item.identifier}>
+        {stubs.map((stub, index) => (
+          <li key={stub.identifier}>
             <ResultRow
-              title={item.title}
-              subtitle={[item.creator, item.year].filter(Boolean).join(' · ') || item.identifier}
-              thumbnailUrl={thumbnailUrl(item.identifier)}
-              active={player.track?.identifier === item.identifier}
-              onSelect={() => player.open(results.items.map((i) => stubFromSearch(i, kind)), index)}
+              title={stub.title}
+              subtitle={metaLine(stub)}
+              thumbnailUrl={stub.thumbnailUrl}
+              active={player.track?.identifier === stub.identifier}
+              onSelect={() => player.open(stubs, index)}
+              action={<SaveToggle stub={stub} />}
             />
           </li>
         ))}

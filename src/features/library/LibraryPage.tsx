@@ -24,7 +24,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function Row({ item, active, editing, onPlay, onEdit }: { item: SavedItem; active: boolean; editing: boolean; onPlay: () => void; onEdit: () => void }) {
   // The file name says more than the record title for compilations, so show it when there is one.
   const fileName = item.file ? displayName(item.file) : null
-  const subtitle = [fileName && fileName !== item.title ? fileName : null, metaLine(item)].filter(Boolean).join(' · ')
+  const subtitle = [fileName ? (fileName !== item.title ? fileName : null) : 'Whole record', metaLine(item)].filter(Boolean).join(' · ')
   return (
     <li className={cn(editing && 'bg-card')}>
       <div className="flex items-center pr-2">
@@ -104,7 +104,7 @@ export function LibraryPage() {
           {shown.length === items.length ? `${items.length} saved` : `${shown.length} of ${items.length}`}
         </p>
       )}
-      {loaded && items.length === 0 && <p className="px-4 pt-3 text-sm text-muted-foreground">Nothing saved yet. Use the + in the player to save a track.</p>}
+      {loaded && items.length === 0 && <p className="px-4 pt-3 text-sm text-muted-foreground">Nothing saved yet. Use the + on a result, in the queue or in the player.</p>}
       {loaded && items.length > 0 && shown.length === 0 && <p className="px-4 pt-3 text-sm text-muted-foreground">No matches.</p>}
 
       <ul>

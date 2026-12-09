@@ -7,17 +7,22 @@ interface Props {
   thumbnailUrl?: string
   active?: boolean
   onSelect: () => void
+  /** Trailing control, such as a save button. */
+  action?: React.ReactNode
 }
 
-export function ResultRow({ title, subtitle, thumbnailUrl, active, onSelect }: Props) {
+export function ResultRow({ title, subtitle, thumbnailUrl, active, onSelect, action }: Props) {
   return (
-    <button type="button" onClick={onSelect} className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-card">
-      <Artwork src={thumbnailUrl} className="size-12" />
-      <span className="min-w-0 flex-1">
-        <span className={cn('line-clamp-2 text-[15px] leading-snug', active && 'text-primary')}>{title}</span>
-        {subtitle && <span className="block truncate text-[13px] text-muted-foreground">{subtitle}</span>}
-      </span>
-    </button>
+    <div className="flex items-center pr-2">
+      <button type="button" onClick={onSelect} className={cn('flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left active:bg-card', !action && 'pr-4')}>
+        <Artwork src={thumbnailUrl} className="size-12" />
+        <span className="min-w-0 flex-1">
+          <span className={cn('line-clamp-2 text-[15px] leading-snug', active && 'text-primary')}>{title}</span>
+          {subtitle && <span className="block truncate text-[13px] text-muted-foreground">{subtitle}</span>}
+        </span>
+      </button>
+      {action}
+    </div>
   )
 }
 

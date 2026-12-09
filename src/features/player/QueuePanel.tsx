@@ -1,6 +1,7 @@
 import { AudioLines, X } from 'lucide-react'
 import { hasFiles, usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
+import { SaveButton, SaveToggle } from '@/features/library/SaveButton'
 import { formatTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { displayName, metaLine } from './names'
@@ -34,6 +35,7 @@ export function QueuePanel({ onClose, className }: { onClose: () => void; classN
                 <span className="block truncate text-xs text-muted-foreground">{metaLine(track)}</span>
               </span>
               {p.playing && <AudioLines className="size-4 shrink-0 text-primary" />}
+              <SaveButton className="-mr-2" />
             </div>
           </>
         )}
@@ -43,16 +45,17 @@ export function QueuePanel({ onClose, className }: { onClose: () => void; classN
             <h3 className="px-2 pt-4 pb-1 text-xs font-medium text-muted-foreground">On this record</h3>
             <ol>
               {files.map((f, i) => (
-                <li key={f.name}>
+                <li key={f.name} className="flex items-center rounded-md hover:bg-card">
                   <button
                     type="button"
                     onClick={() => p.selectFile(i)}
-                    className={cn('flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left text-sm hover:bg-card', i === p.fileIndex && 'text-primary')}
+                    className={cn('flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-2 text-left text-sm', i === p.fileIndex && 'text-primary')}
                   >
                     <span className="w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate">{displayName(f.name)}</span>
                     {f.length !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{formatTime(f.length)}</span>}
                   </button>
+                  <SaveToggle stub={track} file={f.name} iconClassName="size-4" />
                 </li>
               ))}
             </ol>
@@ -64,11 +67,11 @@ export function QueuePanel({ onClose, className }: { onClose: () => void; classN
             <h3 className="px-2 pt-4 pb-1 text-xs font-medium text-muted-foreground">Next up</h3>
             <ul>
               {upNext.map((item, i) => (
-                <li key={item.identifier}>
+                <li key={item.identifier} className="flex items-center rounded-md hover:bg-card">
                   <button
                     type="button"
                     onClick={() => p.open(p.queue, p.queueIndex + 1 + i)}
-                    className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-card"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-2 text-left"
                   >
                     <Artwork src={item.thumbnailUrl} className="size-10" />
                     <span className="min-w-0 flex-1">
@@ -76,6 +79,7 @@ export function QueuePanel({ onClose, className }: { onClose: () => void; classN
                       <span className="block truncate text-xs text-muted-foreground">{metaLine(item)}</span>
                     </span>
                   </button>
+                  <SaveToggle stub={item} />
                 </li>
               ))}
             </ul>
