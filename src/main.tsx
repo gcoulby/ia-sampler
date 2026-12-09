@@ -12,3 +12,11 @@ createRoot(document.getElementById('root')!).render(
     </PlayerProvider>
   </StrictMode>,
 )
+
+// Offline shell and installability. Production only: in development it would serve stale modules.
+// Needs a secure context, so it does nothing over plain http on the LAN.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined)
+  })
+}
