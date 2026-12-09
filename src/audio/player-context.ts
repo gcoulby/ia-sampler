@@ -1,17 +1,33 @@
 import { createContext, useContext } from 'react'
+import type { MediaKind } from '@/api/ia'
 
-/** What the player needs to know about a playable file. URLs come from src/api, never built here. */
-export interface Track {
-  identifier: string
-  filename: string
-  title: string
-  creator?: string
+export interface TrackFile {
+  name: string
   streamUrl: string
-  thumbnailUrl?: string
+  /** Seconds, if IA knows it. */
+  length?: number
 }
 
+/** An item loaded into the player. URLs come from src/api, never built here. */
+export interface Track {
+  identifier: string
+  title: string
+  creator?: string
+  year?: number
+  kind: MediaKind
+  thumbnailUrl?: string
+  files: TrackFile[]
+}
+
+/** What is known about an item before its metadata has loaded. */
+export type TrackStub = Omit<Track, 'files'>
+
 export interface PlayerState {
-  track: Track | null
+  track: TrackStub | Track | null
+  fileIndex: number
+  loading: boolean
+  /** Waiting for the network after play was requested. */
+  buffering: boolean
   playing: boolean
   currentTime: number
   duration: number
@@ -20,7 +36,9 @@ export interface PlayerState {
 }
 
 export interface PlayerApi extends PlayerState {
-  play: (track: Track) => void
+  /** Shows the stub at once, then plays the track when it resolves. Call from a tap handler. */
+  open: (stub: TrackStub, load: () => Promise<Track>) => void
+  selectFile: (index: number) => void
   toggle: () => void
   seek: (seconds: number) => void
   skip: (deltaSeconds: number) => void
@@ -33,4 +51,8 @@ export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext)
   if (!ctx) throw new Error('usePlayer must be used inside PlayerProvider')
   return ctx
+}
+
+export function hasFiles(t: PlayerState['track']): t is Track {
+  return !!t && 'files' in t
 }

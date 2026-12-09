@@ -1,9 +1,9 @@
-import { Pause, Play } from 'lucide-react'
+import { LoaderCircle, Pause, Play } from 'lucide-react'
 import { usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 
 export function MiniPlayer({ onExpand }: { onExpand: () => void }) {
-  const { track, playing, currentTime, duration, toggle } = usePlayer()
+  const { track, loading, buffering, playing, currentTime, duration, error, toggle } = usePlayer()
   if (!track) return null
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
 
@@ -14,16 +14,25 @@ export function MiniPlayer({ onExpand }: { onExpand: () => void }) {
           <Artwork src={track.thumbnailUrl} className="size-10" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{track.title}</span>
-            <span className="block truncate text-xs text-muted-foreground">{track.creator ?? track.identifier}</span>
+            <span className={`block truncate text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {error ?? track.creator ?? track.identifier}
+            </span>
           </span>
         </button>
         <button
           type="button"
           onClick={toggle}
+          disabled={loading}
           aria-label={playing ? 'Pause' : 'Play'}
           className="flex size-11 items-center justify-center"
         >
-          {playing ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
+          {loading || buffering ? (
+            <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
+          ) : playing ? (
+            <Pause className="size-6 fill-current" />
+          ) : (
+            <Play className="size-6 fill-current" />
+          )}
         </button>
       </div>
       <div className="h-0.5 bg-muted">

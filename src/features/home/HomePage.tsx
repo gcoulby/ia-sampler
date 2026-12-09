@@ -1,12 +1,127 @@
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { collections } from '@/api/collections'
+import { thumbnailUrl, type MediaKind } from '@/api/ia'
+import { usePlayer } from '@/audio/player-context'
+import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
+import { loadTrack, stubFromSearch } from '@/features/player/load'
+import { useDebounced } from '@/lib/useDebounced'
+import { cn } from '@/lib/utils'
+import { useSearch } from './useSearch'
+
+const chip = 'h-8 shrink-0 rounded-full px-3 text-sm whitespace-nowrap'
 
 export function HomePage() {
+  const [text, setText] = useState('')
+  const [kind, setKind] = useState<MediaKind>('audio')
+  const [collection, setCollection] = useState<string | undefined>('78rpm')
+  const query = useDebounced(text.trim(), 400)
+  const results = useSearch(query, kind, collection)
+  const player = usePlayer()
+  const sentinel = useRef<HTMLDivElement>(null)
+
+  const { loadMore } = results
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el) return
+    const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && loadMore(), { rootMargin: '600px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [loadMore])
+
+  const switchKind = (k: MediaKind) => {
+    if (k === kind) return
+    setKind(k)
+    setCollection(collections.find((c) => c.kind === k)?.id)
+  }
+
+  const showSkeleton = results.loading && results.items.length === 0
+
   return (
-    <div className="p-4">
-      <label className="flex h-11 items-center gap-2 rounded-md bg-card px-3">
-        <Search className="size-5 text-muted-foreground" />
-        <input type="search" placeholder="Search the Internet Archive" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-      </label>
+    <div className="pb-4">
+      <div className="sticky top-0 z-10 space-y-3 bg-background px-4 pt-4 pb-3">
+        <label className="flex h-11 items-center gap-2 rounded-md bg-card px-3">
+          <Search className="size-5 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Search the Internet Archive"
+            enterKeyHint="search"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+          />
+          {text && (
+            <button type="button" onClick={() => setText('')} aria-label="Clear search" className="-mr-1 flex size-8 items-center justify-center">
+              <X className="size-5 text-muted-foreground" />
+            </button>
+          )}
+        </label>
+
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+          {(['audio', 'movies'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => switchKind(k)}
+              className={cn(chip, 'font-medium', kind === k ? 'bg-primary text-primary-foreground' : 'bg-card')}
+            >
+              {k === 'audio' ? 'Audio' : 'Video'}
+            </button>
+          ))}
+          <span className="w-px shrink-0 bg-border" />
+          <button type="button" onClick={() => setCollection(undefined)} className={cn(chip, !collection ? 'bg-foreground text-background' : 'bg-card')}>
+            All
+          </button>
+          {collections
+            .filter((c) => c.kind === kind)
+            .map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCollection(c.id)}
+                className={cn(chip, collection === c.id ? 'bg-foreground text-background' : 'bg-card')}
+              >
+                {c.label}
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {!showSkeleton && results.items.length > 0 && (
+        <p className="px-4 pb-1 text-xs text-muted-foreground">{results.total.toLocaleString('en-GB')} results</p>
+      )}
+
+      <ul>
+        {results.items.map((item) => (
+          <li key={item.identifier}>
+            <ResultRow
+              title={item.title}
+              subtitle={[item.creator, item.year].filter(Boolean).join(' · ') || item.identifier}
+              thumbnailUrl={thumbnailUrl(item.identifier)}
+              active={player.track?.identifier === item.identifier}
+              onSelect={() => {
+                const stub = stubFromSearch(item, kind)
+                player.open(stub, () => loadTrack(stub))
+              }}
+            />
+          </li>
+        ))}
+        {showSkeleton && Array.from({ length: 10 }, (_, i) => <li key={i}><ResultRowSkeleton /></li>)}
+        {results.loading && results.items.length > 0 && <li><ResultRowSkeleton /></li>}
+      </ul>
+
+      {!results.loading && !results.error && results.items.length === 0 && (
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground">No results.</p>
+      )}
+      {results.error && (
+        <div className="px-4 py-6 text-center text-sm">
+          <p className="text-muted-foreground">{results.error}</p>
+          <button type="button" onClick={results.retry} className="mt-2 h-9 rounded-full bg-card px-4">
+            Try again
+          </button>
+        </div>
+      )}
+      <div ref={sentinel} />
     </div>
   )
 }

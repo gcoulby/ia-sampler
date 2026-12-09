@@ -69,6 +69,7 @@ Spike page: `spike/index.html` (throwaway). Run `python3 -m http.server 5299` in
 - CORS is fine everywhere that matters. `advancedsearch`, `metadata`, `download` (302 and the final host) all send `Access-Control-Allow-Origin: *`. Full `fetch` of the MP3 plus `decodeAudioData` works (5.7 MB, 3.7 min decoded in ~370 ms). `<audio crossOrigin="anonymous">` works, so `MediaElementAudioSourceNode` is available.
 - Downloads redirect to `dn*.ca.archive.org` as well as `dn*.us.archive.org`. Do not hard-code a host.
 - The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` works in both Chrome and iOS Safari (206, no preflight), so chunked range decoding for long files is viable.
+- **`.mp4` files are served without CORS headers** (MP3 and OGV have them). Never set `crossOrigin` on the video element, or playback fails with a format error. Video audio therefore cannot go through Web Audio. Found in step 3. The spike missed it because its video test did not use CORS mode.
 - Thumbnails (`services/img`) have no CORS header. Fine for `<img>`, but they cannot be read into a canvas.
 - `length` in metadata comes in mixed formats: seconds (`"181.27"`) or `"mm:ss"` (`"03:01"`). Parse both, and expect `hh:mm:ss` too.
 - Items often hold several VBR MP3s (for example different EQ transfers of one 78). Originals are often huge WAVs, around 280 MB for 3 min. Always show the size before downloading.
