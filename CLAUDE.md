@@ -37,9 +37,13 @@ Out of scope for v1:
 
 ## Stack
 
-- Vite + TypeScript
-- React (or Svelte if Claude Code prefers, but pick one and stay with it)
-- Tailwind for styling
+- pnpm for packages (`pnpm dev`, `pnpm build`, `pnpm lint`)
+- Vite 8 + TypeScript 7 (strict). Path alias `@/` maps to `src/`.
+- React 19
+- Tailwind v4 (via `@tailwindcss/vite`) with shadcn/ui (`base-nova` style, built on Base UI, lucide icons). Add components with `pnpm dlx shadcn@latest add <name>`.
+- Lint with oxlint (the Vite default).
+- Routing: a small hash router in `src/lib/router.ts`. Do not add a routing library for three tabs.
+- Playback: one module-level `<audio>` element (`src/audio/element.ts`) wrapped by `PlayerProvider`, used through `usePlayer()`. `preservesPitch = false`, so speed changes pitch like a sampler.
 - Web Audio API for waveform and playback analysis
 - IndexedDB (via `idb` or Dexie) for library and sample log
 - PWA: web manifest and service worker so it installs to the iOS home screen
@@ -55,16 +59,20 @@ Verify each of these against live responses before building on them. Do not trus
 - Item metadata (file list, derivatives): `https://archive.org/metadata/{identifier}`
 - File download or stream: `https://archive.org/download/{identifier}/{filename}`
 - Thumbnail: `https://archive.org/services/img/{identifier}`
-- Useful collections to start with (check they exist and are populated): `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`, `prelinger` (video)
+- Collection chips live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. Chips are shortcuts only: the app must keep working across the whole archive ("All").
+- Other starters: `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`; video: `prelinger`, `feature_films`, `classic_tv`.
+- Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
+- IA's precomputed "Columbia Peaks" (`.afpk`) files are served without CORS and use an undocumented format, so they cannot replace decoding the MP3 for waveforms.
 - Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
 
-### Spike findings (2026-12-09, desktop Chrome headless + curl; iOS Safari not yet tested)
+### Spike findings (2026-12-09, desktop Chrome headless, curl, and iOS Safari on the owner's iPhone: all browser tests pass on both)
 
 Spike page: `spike/index.html` (throwaway). Run `python3 -m http.server 5299` in `spike/` and open it.
 
 - CORS is fine everywhere that matters. `advancedsearch`, `metadata`, `download` (302 and the final host) all send `Access-Control-Allow-Origin: *`. Full `fetch` of the MP3 plus `decodeAudioData` works (5.7 MB, 3.7 min decoded in ~370 ms). `<audio crossOrigin="anonymous">` works, so `MediaElementAudioSourceNode` is available.
 - Downloads redirect to `dn*.ca.archive.org` as well as `dn*.us.archive.org`. Do not hard-code a host.
-- The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` worked in Chrome, where Range counts as a safelisted header. That has not been confirmed in Safari, so treat chunked range decoding as unverified.
+- The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` works in both Chrome and iOS Safari (206, no preflight), so chunked range decoding for long files is viable.
+- **`.mp4` files are served without CORS headers** (MP3 and OGV have them). Never set `crossOrigin` on the video element, or playback fails with a format error. Video audio therefore cannot go through Web Audio. Found in step 3. The spike missed it because its video test did not use CORS mode.
 - Thumbnails (`services/img`) have no CORS header. Fine for `<img>`, but they cannot be read into a canvas.
 - `length` in metadata comes in mixed formats: seconds (`"181.27"`) or `"mm:ss"` (`"03:01"`). Parse both, and expect `hh:mm:ss` too.
 - Items often hold several VBR MP3s (for example different EQ transfers of one 78). Originals are often huge WAVs, around 280 MB for 3 min. Always show the size before downloading.
@@ -96,12 +104,31 @@ Known risks to test early:
 - Swipe or tap to flip through, tap to play, save button on each.
 - Crate is reproducible: store the seed so the user can reopen the same crate.
 
+As built (step 6):
+
+- Choices: any of the collection chips (at least one) and an optional decade. They are kept in localStorage. A crate is 16 records.
+- `src/features/crate/seed.ts` (pure, tested):
+  1. mulberry32 is seeded from a random 32-bit seed (shown in base 36, such as `at104a`).
+  2. For each slot it picks a collection, with equal weight so the Vinyl Box is not drowned by 78rpm.
+  3. It picks a random page of 50 within the 10k window. Search uses `sort[]=identifier asc`, so page contents are stable.
+  4. It takes distinct items at random from each page, topping up from leftovers.
+- `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
+- Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. The newest 30 are kept, and the latest reopens on load. Reopening never re-queries IA.
+- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play crate" (queues the crate), and Recent crates.
+- Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
+  - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).
+  - Controls: drag down or swipe left to flip records towards you; a flick carries on up to 4 records. The wheel and arrow keys also flip. Tap the front record to play it, or tap one peeking out behind to jump there.
+  - The stage blocks native image drag, because it cancels the pointer mid-flip. A pointer cancel is never treated as a tap.
+
 ### 3. Player
 
-- Persistent bottom mini-player, expands to full screen (Spotify pattern).
+- Layout (Spotify pattern): a player bar is always at the bottom with the transport, so it never scrolls away. On phones it is two rows (artwork and title with a queue button, then scrubber and transport) above the bottom nav. From `md` up it is three columns (now playing; transport over a thin scrubber; loop, speed, queue, expand), and the nav becomes a left rail.
+- The full player (artwork, waveform, loop editor, speeds) opens in the main content area, not over the whole screen, so the bar stays visible.
+- The queue is a side panel that opens from the bar on any screen: beside the content from `lg` up, over the content area on phones.
 - Waveform scrubber for audio. Tap or drag to seek.
 - Play, pause, back 10s, forward 10s.
-- Loop region (set A and B points). This is high value for sample hunting.
+- Loop region (set A and B points). This is high value for sample hunting. In the UI they are called **Loop start** and **Loop end**, never A/B. Each has a typed time field (m:ss.mmm, or plain seconds), ±10 ms nudges, and a Set button that marks the playhead. With a loop on, Play always starts from the loop start. The loop only wraps while playing, so you can seek freely while paused.
+- Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Transport: previous track, back 10 s, play, forward 10 s, next track.
 - Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
 - Video items: standard video player with the same controls minus waveform.
 - Media Session API wired up for lock screen controls.
@@ -112,6 +139,14 @@ Known risks to test early:
 - Simple lists: Saved, Sampled. Optional user tags.
 - Stores identifier, title, creator, year, the chosen file, and thumbnail URL.
 
+As built (step 5):
+
+- A save is one item pinned to one file (the one playing), keyed `{identifier}/{file}` in the IndexedDB `saved` store (db version 2). On a 142-track compilation you save the track, not the record.
+- Save is the + / tick (`SaveToggle`). In the player bar, full player and queue tracks it pins the file. On search rows, crate cards and queue "Next up" rows it saves the whole record (no file; shown as "Whole record", and every file plays). A whole-record save and a track save of the same item are separate entries.
+- Playing from the library queues the visible (filtered) list. Each entry plays only its saved file (`TrackStub.onlyFile`), so next and previous move between saved entries. If the file has gone from the item, all its files play.
+- Library page: newest first, a text filter (title, creator, file, tags), tag chips, and a "..." per row for tags and Remove. Tags are trimmed and de-duplicated ignoring case.
+- State lives in a module-level store (`useLibrary`, `useSyncExternalStore`), so every save button stays in step.
+
 ### 5. Sample log
 
 - Mark an item as sampled with a date and free-text note (MPC pad, project name, section used).
@@ -119,10 +154,56 @@ Known risks to test early:
 - Show a clearance reminder field: "cleared / uncleared / public domain / unknown". Default to unknown. This is for the owner's own tracking, not legal advice.
 - Export log as JSON or CSV.
 
+As built (step 7):
+
+- Entries live in the IndexedDB `samples` store (db version 4), keyed by id (`randomUUID`, with a fallback because the phone can reach the dev server over plain http). A track can have several entries, one per chop.
+- Each entry holds: the date (local YYYY-MM-DD), a note, an optional loop `{ start, end }` in seconds, and a clearance (`unknown` by default). Display fields are copied, as for saves.
+- Logging: "Log sample" in the full player opens a `<dialog>` sheet (`components/Sheet.tsx`). It offers the current loop, ticked by default. It shows "Sampled once" or "Sampled n times" for the playing file.
+- Library has Saved and Sampled tabs. Sampled has a text filter (including notes), clearance chips, and "..." to edit or delete.
+- Tapping an entry reopens the file starting on its loop, with the loop on (`TrackStub.startLoop`, applied in `playFile` only for the pinned file).
+- Export (of the filtered list):
+  - CSV: RFC 4180 quoting, a UTF-8 BOM and CRLF for Excel. Fields starting with `= + - @` get a leading `'`, so uploader-written titles cannot run as formulas. Loop times are given as both m:ss.mmm and seconds, and each row has its item URL.
+  - JSON: `{ app, kind: 'sample-log', version: 1, exportedAt, samples }`.
+  - Touch devices get the share sheet, because download links are unreliable in iOS home-screen apps. Everything else gets a download.
+
 ### 6. Download
 
 - Button to download the original file, not the MP3 derivative.
 - Show file format and size before downloading.
+
+As built (step 8):
+
+- "Download" in the full player opens a sheet for the playing file. IA derivatives carry an `original` field naming their source file. `downloadOptions` (in `src/api/parse.ts`, tested) follows that chain to the uploaded original, then lists it with every audio (or video) file made from it. Order: original first, then lossless copies (IA often makes a FLAC from an uploaded WAV), then by size. The chain-following guards against broken and circular links.
+- Each row shows the format (WAV, FLAC, MP3 (VBR)), Original or Lossless, and the size. It has a Download button and an Open link (a plain link to the file, for anything the in-app path cannot handle).
+- IA sends no `Content-Disposition`, and cross-origin `a[download]` is ignored, so the file is fetched (a simple CORS request, with streamed progress and Cancel) and then saved:
+  - Desktop Chrome: `showSaveFilePicker`, opened before any await so the click still counts, then streamed straight to disk. Nothing large is held in memory.
+  - Other desktops: into a Blob, then `a[download]` with the real filename.
+  - Touch devices: into a Blob, then a "Save file" button. The share sheet needs a fresh tap, and the one that started the download has expired by the time it finishes. Over 400 MB the in-app download is disabled on touch devices to avoid running out of memory, and the Open link is offered instead.
+- Closing the sheet cancels a download in progress. `saveFile` in `src/lib/save.ts` is shared with the sample log export.
+
+### 7. PWA, Media Session, polish
+
+As built (step 9):
+
+- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is a plain record with an amber label. `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
+- Vite `base: './'`, so the build runs from any folder, such as a GitHub Pages project path.
+- `public/sw.js` is hand-written (no plugin). It is registered only in production builds and needs HTTPS or localhost, so it does nothing over the LAN dev server.
+  - Pages are network first, falling back to the cached shell, so the app opens offline and updates arrive on the next load.
+  - Hashed assets are cache first (newest 80 kept).
+  - Everything on archive.org is left alone (range requests, huge files, and opaque thumbnails that eat quota).
+  - Bump the cache names to force a clean cache.
+- Media Session (`features/player/useMediaSession.ts`): title, artist, album and artwork; play, pause, previous and next track, and seek-to; position state; and the tab title. On a record with several files the file is the title and the record is the album. Skip ±10 s handlers are deliberately left out, because iOS would show them in place of previous and next.
+- Desktop keys (`useShortcuts.ts`), only when nothing is focused and no dialog is open: Space plays or pauses, the left and right arrows skip 10 s, Shift with an arrow changes track, and L toggles the loop.
+
+### Identity and deployment
+
+- Name **Crate**, wordmark "crate." (lowercase Geist Bold, amber full stop). The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
+- The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
+- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
+- Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
+- After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
+- Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.
+- `packageManager` in package.json pins pnpm for CI.
 
 ## Waveform approach
 
@@ -131,6 +212,14 @@ Known risks to test early:
 3. Reduce to a fixed number of peak buckets (about 400 to 800).
 4. Cache the peaks in IndexedDB keyed by identifier and filename.
 5. Draw on canvas, with a progress overlay.
+
+As built (step 4):
+
+- Decoding goes through `OfflineAudioContext` at 6 kHz (falling back to 22.05 kHz), which resamples while decoding and cuts memory roughly eightfold. That matters on iOS.
+- Peaks are 50 per second (20 ms), with a minimum of 800, so the zoomed loop view has real detail. They are cached in IndexedDB (`idb`) under `v2:{identifier}/{filename}`. Bump the version if the format changes.
+- The waveform is only generated while the full player is open, to save bandwidth. It is a second download alongside the stream, so on a slow IA day it can take 10 s or more. A pulsing placeholder shows meanwhile.
+- Files over 30 min or 80 MB get a plain progress bar. Chunked range decoding is not built yet.
+- Loop: A/B points snap together as on a sampler (setting B starts the loop). The loop is enforced every animation frame while visible and on `timeupdate` when the screen is off. A zoomed view (the loop plus half its length either side) appears under the main waveform when both points are set, with draggable markers.
 
 Fallbacks:
 
