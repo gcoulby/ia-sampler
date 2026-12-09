@@ -10,7 +10,7 @@ import { useMediaSession } from '@/features/player/useMediaSession'
 import { useShortcuts } from '@/features/player/useShortcuts'
 import { routes, useRoute, type Route } from '@/lib/router'
 
-const pages: Record<Route, () => React.JSX.Element> = { home: HomePage, crate: CratePage, library: LibraryPage }
+const pages: Record<Route, () => React.JSX.Element> = { home: HomePage, dig: CratePage, library: LibraryPage }
 
 export default function App() {
   const route = useRoute()

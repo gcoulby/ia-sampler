@@ -17,7 +17,7 @@ interface CrateDB extends DBSchema {
 let dbPromise: Promise<IDBPDatabase<CrateDB>> | null = null
 
 export function db(): Promise<IDBPDatabase<CrateDB>> {
-  // Named 'crate' from before the app was renamed Rummage. Keep it: renaming would orphan existing data.
+  // Named 'crate' from before the app was renamed Dig. Keep it: renaming would orphan existing data.
   dbPromise ??= openDB<CrateDB>('crate', 4, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) d.createObjectStore('peaks')
@@ -57,20 +57,17 @@ export async function deleteSaved(key: string): Promise<void> {
   await (await db()).delete('saved', key)
 }
 
-/** How many past crates to keep. */
-const KEEP_CRATES = 30
-
-/** Newest first. */
-export async function getRecentCrates(): Promise<CrateRecord[]> {
+/** Every dig (stored as a crate), newest first. Kept until the user deletes it. */
+export async function getAllCrates(): Promise<CrateRecord[]> {
   return (await (await db()).getAllFromIndex('crates', 'createdAt')).reverse()
 }
 
-/** Stores a crate and drops the oldest beyond KEEP_CRATES. */
 export async function putCrate(crate: CrateRecord): Promise<void> {
-  const d = await db()
-  await d.put('crates', crate)
-  const keys = await d.getAllKeysFromIndex('crates', 'createdAt')
-  await Promise.all(keys.slice(0, Math.max(0, keys.length - KEEP_CRATES)).map((k) => d.delete('crates', k)))
+  await (await db()).put('crates', crate)
+}
+
+export async function deleteCrate(id: string): Promise<void> {
+  await (await db()).delete('crates', id)
 }
 
 export async function getAllSamples(): Promise<SampleEntry[]> {

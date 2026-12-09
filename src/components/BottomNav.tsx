@@ -1,11 +1,11 @@
-import { Disc3, Home, Library } from 'lucide-react'
+import { Home, Library, Shovel } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 import { hrefFor, type Route } from '@/lib/router'
 
 const items = [
   { route: 'home', label: 'Home', Icon: Home },
-  { route: 'crate', label: 'Crate', Icon: Disc3 },
+  { route: 'dig', label: 'Dig', Icon: Shovel },
   { route: 'library', label: 'Library', Icon: Library },
 ] as const satisfies readonly { route: Route; label: string; Icon: unknown }[]
 
@@ -28,7 +28,7 @@ export function BottomNav({ current, onNavigate, variant }: Props) {
       )}
     >
       {rail && (
-        <a href={hrefFor('home')} onClick={onNavigate} aria-label="Rummage home" className="px-2 pt-1 pb-4">
+        <a href={hrefFor('home')} onClick={onNavigate} aria-label="Dig home" className="px-2 pt-1 pb-4">
           <Logo />
         </a>
       )}
