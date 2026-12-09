@@ -23,6 +23,8 @@ export interface IaFile {
   /** Duration in seconds, when IA knows it. */
   length?: number
   source: 'original' | 'derivative' | 'metadata' | 'other'
+  /** For a derivative, the file it was made from. */
+  original?: string
 }
 
 export interface ItemDetails {
@@ -127,6 +129,7 @@ export function parseMetadata(json: unknown, fallbackIdentifier: string): ItemDe
       size: parseSize(f.size),
       length: parseLength(f.length),
       source: src === 'original' || src === 'derivative' || src === 'metadata' ? src : 'other',
+      original: asText(f.original),
     })
   }
   return {
@@ -166,4 +169,53 @@ export function kindOf(item: ItemDetails): MediaKind {
   if (item.mediatype === 'movies') return 'movies'
   if (item.mediatype === 'audio') return 'audio'
   return playableFiles(item.files, 'audio').length ? 'audio' : 'movies'
+}
+
+const audioExt = /\.(flac|wav|wave|aiff?|mp3|ogg|oga|opus|m4a|shn|wma)$/i
+const videoExt = /\.(mp4|m4v|mpe?g|mov|avi|mkv|ogv|webm|wmv)$/i
+const losslessExt = /\.(flac|wav|wave|aiff?|shn)$/i
+
+export interface DownloadOption extends IaFile {
+  /** The uploaded file the others were made from. */
+  isOriginal: boolean
+  lossless: boolean
+}
+
+/**
+ * The files of one recording that are worth downloading, best first: the uploaded original,
+ * then lossless copies (IA often makes a FLAC from a WAV), then the rest by size.
+ * Follows each file's `original` link back to its root, so it works from any derivative.
+ */
+export function downloadOptions(files: IaFile[], fileName: string, kind: MediaKind): DownloadOption[] {
+  const byName = new Map(files.map((f) => [f.name, f]))
+  const rootOf = (name: string): string => {
+    const seen = new Set<string>()
+    let cur = name
+    for (;;) {
+      const next = byName.get(cur)?.original
+      if (!next || seen.has(next) || !byName.has(next)) return cur
+      seen.add(cur)
+      cur = next
+    }
+  }
+  const root = rootOf(fileName)
+  const media = kind === 'movies' ? videoExt : audioExt
+  const options = files
+    .filter((f) => media.test(f.name) && rootOf(f.name) === root)
+    .map((f) => ({ ...f, isOriginal: f.name === root && f.source === 'original', lossless: losslessExt.test(f.name) }))
+  return options.sort((a, b) => Number(b.isOriginal) - Number(a.isOriginal) || Number(b.lossless) - Number(a.lossless) || (b.size ?? 0) - (a.size ?? 0))
+}
+
+/** Human file size, as IA items run from a few KB to several GB. */
+export function formatBytes(n: number | undefined): string {
+  if (n === undefined) return 'size unknown'
+  if (n < 1000) return `${n} B`
+  const units = ['KB', 'MB', 'GB']
+  let v = n / 1000
+  let i = 0
+  while (v >= 1000 && i < units.length - 1) {
+    v /= 1000
+    i++
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
 }

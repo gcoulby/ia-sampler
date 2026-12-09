@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asText, kindOf, parseLength, parseMetadata, parseSearchResponse, parseYear, playableFiles, searchError, type IaFile } from '@/api/parse'
+import { asText, downloadOptions, formatBytes, kindOf, parseLength, parseMetadata, parseSearchResponse, parseYear, playableFiles, searchError, type IaFile } from '@/api/parse'
 import { buildSearchQuery, fileUrl, searchUrl } from '@/api/ia'
 
 describe('asText', () => {
@@ -156,5 +156,52 @@ describe('URL helpers', () => {
       'https://archive.org/download/id/I%20Wonder%20How%20I%60m%20Asleep%20-%20(Remaster)%20.mp3',
     )
     expect(fileUrl('id', 'disc 1/track #1.mp3')).toBe('https://archive.org/download/id/disc%201/track%20%231.mp3')
+  })
+})
+
+describe('downloadOptions', () => {
+  const f = (name: string, format: string, size: number, source: IaFile['source'], original?: string): IaFile => ({ name, format, size, source, original })
+  const files = [
+    f('a.wav', 'WAVE', 64_000_000, 'original'),
+    f('a.flac', 'Flac', 36_000_000, 'derivative', 'a.wav'),
+    f('a.mp3', 'VBR MP3', 6_000_000, 'derivative', 'a.wav'),
+    f('a.png', 'PNG', 40_000, 'derivative', 'a.wav'),
+    f('b.wav', 'WAVE', 14_000_000, 'original'),
+    f('b.mp3', 'VBR MP3', 2_000_000, 'derivative', 'b.wav'),
+  ]
+
+  it('finds the original and its media derivatives from the playing MP3, best first', () => {
+    expect(downloadOptions(files, 'a.mp3', 'audio').map((o) => [o.name, o.isOriginal, o.lossless])).toEqual([
+      ['a.wav', true, true],
+      ['a.flac', false, true],
+      ['a.mp3', false, false],
+    ])
+  })
+
+  it('works when the streamed file is itself the original', () => {
+    const items = [f('x.mp3', 'VBR MP3', 9, 'original'), f('x.ogg', 'Ogg Vorbis', 5, 'derivative', 'x.mp3')]
+    expect(downloadOptions(items, 'x.mp3', 'audio').map((o) => o.name)).toEqual(['x.mp3', 'x.ogg'])
+    expect(downloadOptions(items, 'x.mp3', 'audio')[0].isOriginal).toBe(true)
+  })
+
+  it('survives broken and circular original links', () => {
+    const items = [f('p.mp3', 'VBR MP3', 1, 'derivative', 'missing.wav'), f('q.mp3', 'VBR MP3', 1, 'derivative', 'r.mp3'), f('r.mp3', 'VBR MP3', 1, 'derivative', 'q.mp3')]
+    expect(downloadOptions(items, 'p.mp3', 'audio').map((o) => o.name)).toEqual(['p.mp3'])
+    expect(downloadOptions(items, 'q.mp3', 'audio').length).toBeGreaterThan(0)
+  })
+
+  it('keeps to video files for movies', () => {
+    const items = [f('m.mpeg', 'MPEG2', 900, 'original'), f('m.mp4', 'h.264', 100, 'derivative', 'm.mpeg'), f('m.mp3', 'VBR MP3', 10, 'derivative', 'm.mpeg')]
+    expect(downloadOptions(items, 'm.mp4', 'movies').map((o) => o.name)).toEqual(['m.mpeg', 'm.mp4'])
+  })
+})
+
+describe('formatBytes', () => {
+  it('uses decimal units, as file managers do', () => {
+    expect(formatBytes(undefined)).toBe('size unknown')
+    expect(formatBytes(512)).toBe('512 B')
+    expect(formatBytes(5_991_417)).toBe('6.0 MB')
+    expect(formatBytes(63_936_748)).toBe('64 MB')
+    expect(formatBytes(2_400_000_000)).toBe('2.4 GB')
   })
 })

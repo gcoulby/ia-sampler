@@ -92,3 +92,31 @@ export function thumbnailUrl(identifier: string): string {
 export function itemPageUrl(identifier: string): string {
   return `${BASE}/details/${encodeURIComponent(identifier)}`
 }
+
+export interface FetchProgress {
+  loaded: number
+  /** From Content-Length, falling back to the size in the item's metadata. */
+  total?: number
+}
+
+/**
+ * Streams a file into memory, reporting progress. A simple request with no custom headers,
+ * because the dn* hosts reject CORS preflight.
+ */
+export async function fetchFileBody(identifier: string, filename: string, onProgress: (p: FetchProgress) => void, signal?: AbortSignal, expectedSize?: number): Promise<Response> {
+  const res = await fetch(fileUrl(identifier, filename), { signal })
+  if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`)
+  const header = Number(res.headers.get('content-length'))
+  const total = header > 0 ? header : expectedSize
+  let loaded = 0
+  const counted = res.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        loaded += chunk.byteLength
+        onProgress({ loaded, total })
+        controller.enqueue(chunk)
+      },
+    }),
+  )
+  return new Response(counted, { headers: { 'content-type': res.headers.get('content-type') ?? 'application/octet-stream' } })
+}
