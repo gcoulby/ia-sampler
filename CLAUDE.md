@@ -171,6 +171,16 @@ As built (step 7):
 - Button to download the original file, not the MP3 derivative.
 - Show file format and size before downloading.
 
+As built (step 8):
+
+- "Download" in the full player opens a sheet for the playing file. IA derivatives carry an `original` field naming their source file. `downloadOptions` (in `src/api/parse.ts`, tested) follows that chain to the uploaded original, then lists it with every audio (or video) file made from it. Order: original first, then lossless copies (IA often makes a FLAC from an uploaded WAV), then by size. The chain-following guards against broken and circular links.
+- Each row shows the format (WAV, FLAC, MP3 (VBR)), Original or Lossless, and the size. It has a Download button and an Open link (a plain link to the file, for anything the in-app path cannot handle).
+- IA sends no `Content-Disposition`, and cross-origin `a[download]` is ignored, so the file is fetched (a simple CORS request, with streamed progress and Cancel) and then saved:
+  - Desktop Chrome: `showSaveFilePicker`, opened before any await so the click still counts, then streamed straight to disk. Nothing large is held in memory.
+  - Other desktops: into a Blob, then `a[download]` with the real filename.
+  - Touch devices: into a Blob, then a "Save file" button. The share sheet needs a fresh tap, and the one that started the download has expired by the time it finishes. Over 400 MB the in-app download is disabled on touch devices to avoid running out of memory, and the Open link is offered instead.
+- Closing the sheet cancels a download in progress. `saveFile` in `src/lib/save.ts` is shared with the sample log export.
+
 ## Waveform approach
 
 1. Fetch the small MP3 derivative.

@@ -4,6 +4,7 @@ import { usePeaks } from '@/audio/usePeaks'
 import { Artwork } from '@/components/Artwork'
 import { formatTime } from '@/lib/time'
 import { SaveButton } from '@/features/library/SaveButton'
+import { DownloadButton } from '@/features/download/DownloadButton'
 import { LogSampleButton } from '@/features/samplelog/LogSampleButton'
 import { cn } from '@/lib/utils'
 import { LoopEditor } from './LoopEditor'
@@ -97,8 +98,9 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
           )}
         </div>
 
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <LogSampleButton />
+          <DownloadButton />
         </div>
 
         <div className="mt-5 flex justify-center gap-1">
