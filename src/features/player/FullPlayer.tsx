@@ -1,9 +1,11 @@
-import { ChevronDown, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
+import { ChevronDown, LoaderCircle, Pause, Play, Repeat, RotateCcw, RotateCw, X } from 'lucide-react'
 import { hasFiles, usePlayer } from '@/audio/player-context'
+import { usePeaks } from '@/audio/usePeaks'
 import { Artwork } from '@/components/Artwork'
-import { formatTime } from '@/lib/time'
+import { formatTime, formatTimePrecise } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { VideoSurface } from './VideoSurface'
+import { Waveform } from './Waveform'
 
 const rates = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
@@ -13,8 +15,23 @@ const displayName = (name: string) => (name.split('/').pop() ?? name).replace(/\
 export function FullPlayer({ onClose }: { onClose: () => void }) {
   const p = usePlayer()
   const { track } = p
-  if (!track) return null
   const files = hasFiles(track) ? track.files : []
+  const file = files[p.fileIndex]
+  const peaks = usePeaks(
+    track && track.kind === 'audio' && file
+      ? { identifier: track.identifier, filename: file.name, url: file.streamUrl, length: file.length }
+      : null,
+  )
+  if (!track) return null
+  // Zoomed view of the loop with half its length either side, at least 1 s wide.
+  const { a, b } = p.loop
+  const loopView =
+    a !== null && b !== null && p.duration > 0
+      ? (() => {
+          const pad = Math.max((b - a) / 2, (1 - (b - a)) / 2, 0.1)
+          return { start: a - pad, end: b + pad }
+        })()
+      : null
   const meta = [track.creator, track.year].filter(Boolean).join(' · ') || track.identifier
 
   return (
@@ -25,11 +42,11 @@ export function FullPlayer({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <div className="flex flex-1 items-center justify-center py-6">
+      <div className="flex flex-1 items-center justify-center py-4">
         {track.kind === 'movies' && hasFiles(track) ? (
           <VideoSurface />
         ) : (
-          <Artwork src={track.thumbnailUrl} className="aspect-square w-full max-w-sm" />
+          <Artwork src={track.thumbnailUrl} className="aspect-square w-full max-w-[min(24rem,34dvh)]" />
         )}
       </div>
 
@@ -42,22 +59,69 @@ export function FullPlayer({ onClose }: { onClose: () => void }) {
         {p.error && <p className="mt-1 text-sm text-destructive">{p.error}</p>}
       </div>
 
-      {/* Plain scrubber; the waveform replaces this for audio in step 4. */}
       <div className="mt-6">
-        <input
-          type="range"
-          min={0}
-          max={p.duration || 0}
-          step={0.1}
-          value={Math.min(p.currentTime, p.duration || 0)}
-          onChange={(e) => p.seek(Number(e.target.value))}
-          aria-label="Seek"
-          className="w-full accent-primary"
+        <Waveform
+          peaks={peaks.status === 'ready' ? peaks.peaks : null}
+          loading={peaks.status === 'loading' || p.loading}
+          duration={p.duration}
+          loop={p.loop}
+          getTime={p.getTime}
+          onSeek={p.seek}
+          onLoopPoint={p.setLoopPoint}
+          className={peaks.status === 'ready' || peaks.status === 'loading' ? 'h-20' : 'h-8'}
         />
-        <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
+        <div className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
           <span>{formatTime(p.currentTime)}</span>
+          {peaks.status === 'unavailable' && <span>{peaks.reason}</span>}
           <span>{formatTime(p.duration)}</span>
         </div>
+        {loopView && (
+          <Waveform
+            peaks={peaks.status === 'ready' ? peaks.peaks : null}
+            duration={p.duration}
+            loop={p.loop}
+            getTime={p.getTime}
+            view={loopView}
+            onSeek={p.seek}
+            onLoopPoint={p.setLoopPoint}
+            className="mt-3 h-16 rounded bg-card"
+          />
+        )}
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => p.setLoopPoint('a')}
+          className={cn('h-10 min-w-24 rounded-full px-3 text-sm tabular-nums', p.loop.a !== null ? 'bg-card text-primary' : 'bg-card')}
+        >
+          {p.loop.a !== null ? `A ${formatTimePrecise(p.loop.a)}` : 'Set A'}
+        </button>
+        <button
+          type="button"
+          onClick={() => p.setLoopPoint('b')}
+          className={cn('h-10 min-w-24 rounded-full px-3 text-sm tabular-nums', p.loop.b !== null ? 'bg-card text-primary' : 'bg-card')}
+        >
+          {p.loop.b !== null ? `B ${formatTimePrecise(p.loop.b)}` : 'Set B'}
+        </button>
+        <button
+          type="button"
+          onClick={p.toggleLoop}
+          disabled={p.loop.a === null || p.loop.b === null}
+          aria-label={p.loop.enabled ? 'Loop off' : 'Loop on'}
+          aria-pressed={p.loop.enabled}
+          className={cn(
+            'flex size-10 items-center justify-center rounded-full disabled:opacity-30',
+            p.loop.enabled ? 'bg-primary text-primary-foreground' : 'bg-card',
+          )}
+        >
+          <Repeat className="size-5" />
+        </button>
+        {(p.loop.a !== null || p.loop.b !== null) && (
+          <button type="button" onClick={p.clearLoop} aria-label="Clear loop" className="flex size-10 items-center justify-center rounded-full bg-card">
+            <X className="size-5" />
+          </button>
+        )}
       </div>
 
       <div className="mt-4 flex items-center justify-center gap-8">

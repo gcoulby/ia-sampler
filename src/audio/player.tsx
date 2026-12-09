@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { audio, unlockMedia, video } from '@/audio/element'
+import { emptyLoop, isActive, loopTarget, setLoopPoint as nextLoop } from '@/audio/loop'
 import { hasFiles, PlayerContext, type PlayerApi, type PlayerState, type Track, type TrackStub } from '@/audio/player-context'
 
 const initial: PlayerState = {
@@ -11,6 +12,7 @@ const initial: PlayerState = {
   currentTime: 0,
   duration: 0,
   rate: 1,
+  loop: emptyLoop,
   error: null,
 }
 
@@ -38,6 +40,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       fileIndex: index,
       loading: false,
       buffering: true,
+      loop: emptyLoop,
       error: null,
       currentTime: 0,
       duration: file.length ?? 0,
@@ -52,6 +55,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const update = (e: Event) => {
       const el = e.currentTarget as HTMLMediaElement
       if (el !== active.current) return
+      const jump = loopTarget(el.currentTime, stateRef.current.loop)
+      if (jump !== null) el.currentTime = jump
       setState((s) => ({
         ...s,
         playing: !el.paused,
@@ -144,9 +149,39 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, rate }))
   }, [])
 
+  const setLoopPoint = useCallback((which: 'a' | 'b', t?: number) => {
+    const el = active.current
+    const duration = Number.isFinite(el.duration) ? el.duration : 0
+    setState((s) => ({ ...s, loop: nextLoop(s.loop, which, t ?? el.currentTime, duration) }))
+  }, [])
+
+  const toggleLoop = useCallback(() => {
+    setState((s) => (s.loop.a !== null && s.loop.b !== null ? { ...s, loop: { ...s.loop, enabled: !s.loop.enabled } } : s))
+  }, [])
+
+  const clearLoop = useCallback(() => setState((s) => ({ ...s, loop: emptyLoop })), [])
+
+  const getTime = useCallback(() => active.current.currentTime, [])
+
+  // timeupdate fires only about four times a second, too coarse for a tight loop,
+  // so check every frame while a loop is active and playing.
+  const loopOn = isActive(state.loop)
+  useEffect(() => {
+    if (!loopOn || !state.playing) return
+    let raf = 0
+    const tick = () => {
+      const el = active.current
+      const jump = loopTarget(el.currentTime, stateRef.current.loop)
+      if (jump !== null) el.currentTime = jump
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [loopOn, state.playing])
+
   const api = useMemo<PlayerApi>(
-    () => ({ ...state, open, selectFile, toggle, seek, skip, setRate }),
-    [state, open, selectFile, toggle, seek, skip, setRate],
+    () => ({ ...state, open, selectFile, toggle, seek, skip, setRate, setLoopPoint, toggleLoop, clearLoop, getTime }),
+    [state, open, selectFile, toggle, seek, skip, setRate, setLoopPoint, toggleLoop, clearLoop, getTime],
   )
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>

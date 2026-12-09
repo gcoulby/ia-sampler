@@ -140,6 +140,14 @@ Known risks to test early:
 4. Cache the peaks in IndexedDB keyed by identifier and filename.
 5. Draw on canvas, with a progress overlay.
 
+As built (step 4):
+
+- Decoding goes through `OfflineAudioContext` at 6 kHz (falling back to 22.05 kHz), which resamples while decoding and cuts memory roughly eightfold. That matters on iOS.
+- Peaks are 50 per second (20 ms), with a minimum of 800, so the zoomed loop view has real detail. They are cached in IndexedDB (`idb`) under `v2:{identifier}/{filename}`. Bump the version if the format changes.
+- The waveform is only generated while the full player is open, to save bandwidth. It is a second download alongside the stream, so on a slow IA day it can take 10 s or more. A pulsing placeholder shows meanwhile.
+- Files over 30 min or 80 MB get a plain progress bar. Chunked range decoding is not built yet.
+- Loop: A/B points snap together as on a sampler (setting B starts the loop). The loop is enforced every animation frame while visible and on `timeupdate` when the screen is off. A zoomed view (the loop plus half its length either side) appears under the main waveform when both points are set, with draggable markers.
+
 Fallbacks:
 
 - If CORS blocks the fetch, draw a plain progress bar with no waveform and note the limitation. Do not build a proxy server without asking.

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { MediaKind } from '@/api/ia'
+import type { LoopRegion } from '@/audio/loop'
 
 export interface TrackFile {
   name: string
@@ -32,6 +33,7 @@ export interface PlayerState {
   currentTime: number
   duration: number
   rate: number
+  loop: LoopRegion
   error: string | null
 }
 
@@ -43,6 +45,12 @@ export interface PlayerApi extends PlayerState {
   seek: (seconds: number) => void
   skip: (deltaSeconds: number) => void
   setRate: (rate: number) => void
+  /** Marks A or B at the given time, or at the playhead if omitted. */
+  setLoopPoint: (which: 'a' | 'b', t?: number) => void
+  toggleLoop: () => void
+  clearLoop: () => void
+  /** Live playhead, for drawing at frame rate without re-rendering React. */
+  getTime: () => number
 }
 
 export const PlayerContext = createContext<PlayerApi | null>(null)
