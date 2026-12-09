@@ -37,9 +37,13 @@ Out of scope for v1:
 
 ## Stack
 
-- Vite + TypeScript
-- React (or Svelte if Claude Code prefers, but pick one and stay with it)
-- Tailwind for styling
+- pnpm for packages (`pnpm dev`, `pnpm build`, `pnpm lint`)
+- Vite 8 + TypeScript 7 (strict). Path alias `@/` maps to `src/`.
+- React 19
+- Tailwind v4 (via `@tailwindcss/vite`) with shadcn/ui (`base-nova` style, built on Base UI, lucide icons). Add components with `pnpm dlx shadcn@latest add <name>`.
+- Lint with oxlint (the Vite default).
+- Routing: a small hash router in `src/lib/router.ts`. Do not add a routing library for three tabs.
+- Playback: one module-level `<audio>` element (`src/audio/element.ts`) wrapped by `PlayerProvider`, used through `usePlayer()`. `preservesPitch = false`, so speed changes pitch like a sampler.
 - Web Audio API for waveform and playback analysis
 - IndexedDB (via `idb` or Dexie) for library and sample log
 - PWA: web manifest and service worker so it installs to the iOS home screen
