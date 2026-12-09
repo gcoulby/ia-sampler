@@ -6,8 +6,12 @@ export interface Collection {
   kind: MediaKind
 }
 
-/** Starting set, all confirmed to exist in the spike. Tune after use. */
+/**
+ * Shortcut chips, first one is the default. These are shortcuts, not limits: "All" searches
+ * every audio or video item on IA. All confirmed to exist and hold items. Tune after use.
+ */
 export const collections: Collection[] = [
+  { id: 'the-vinyl-box', label: 'The Vinyl Box', kind: 'audio' },
   { id: '78rpm', label: '78 RPM', kind: 'audio' },
   { id: 'georgeblood', label: 'George Blood', kind: 'audio' },
   { id: 'oldtimeradio', label: 'Old Time Radio', kind: 'audio' },

@@ -7,6 +7,9 @@ import { VideoSurface } from './VideoSurface'
 
 const rates = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
+/** Filename without folders or extension; some items nest hundreds of files in folders. */
+const displayName = (name: string) => (name.split('/').pop() ?? name).replace(/\.[^.]+$/, '')
+
 export function FullPlayer({ onClose }: { onClose: () => void }) {
   const p = usePlayer()
   const { track } = p
@@ -33,7 +36,9 @@ export function FullPlayer({ onClose }: { onClose: () => void }) {
       <div className="min-w-0">
         <h2 className="line-clamp-2 text-xl font-semibold">{track.title}</h2>
         <p className="truncate text-muted-foreground">{meta}</p>
-        {files.length > 1 && <p className="truncate text-sm text-muted-foreground">{files[p.fileIndex]?.name}</p>}
+        {files.length > 1 && files[p.fileIndex] && (
+          <p className="truncate text-sm text-muted-foreground">{displayName(files[p.fileIndex].name)}</p>
+        )}
         {p.error && <p className="mt-1 text-sm text-destructive">{p.error}</p>}
       </div>
 
@@ -102,7 +107,7 @@ export function FullPlayer({ onClose }: { onClose: () => void }) {
                 className={cn('flex w-full items-center gap-3 py-2.5 text-left text-sm', i === p.fileIndex && 'text-primary')}
               >
                 <span className="w-6 shrink-0 text-right text-muted-foreground tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate">{f.name.replace(/\.[^.]+$/, '')}</span>
+                <span className="min-w-0 flex-1 truncate">{displayName(f.name)}</span>
                 {f.length !== undefined && <span className="text-muted-foreground tabular-nums">{formatTime(f.length)}</span>}
               </button>
             </li>

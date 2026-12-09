@@ -14,7 +14,7 @@ const chip = 'h-8 shrink-0 rounded-full px-3 text-sm whitespace-nowrap'
 export function HomePage() {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<MediaKind>('audio')
-  const [collection, setCollection] = useState<string | undefined>('78rpm')
+  const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
   const query = useDebounced(text.trim(), 400)
   const results = useSearch(query, kind, collection)
   const player = usePlayer()

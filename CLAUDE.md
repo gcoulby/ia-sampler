@@ -59,7 +59,10 @@ Verify each of these against live responses before building on them. Do not trus
 - Item metadata (file list, derivatives): `https://archive.org/metadata/{identifier}`
 - File download or stream: `https://archive.org/download/{identifier}/{filename}`
 - Thumbnail: `https://archive.org/services/img/{identifier}`
-- Useful collections to start with (check they exist and are populated): `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`, `prelinger` (video)
+- Collection chips live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. Chips are shortcuts only: the app must keep working across the whole archive ("All").
+- Other starters: `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`; video: `prelinger`, `feature_films`, `classic_tv`.
+- Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
+- IA's precomputed "Columbia Peaks" (`.afpk`) files are served without CORS and use an undocumented format, so they cannot replace decoding the MP3 for waveforms.
 - Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
 
 ### Spike findings (2026-12-09, desktop Chrome headless, curl, and iOS Safari on the owner's iPhone: all browser tests pass on both)
