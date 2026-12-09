@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate spike</title>
+<style>
+  body { background:#111; color:#ddd; font:14px/1.5 ui-monospace, Menlo, monospace; margin:16px; }
+  button { font:inherit; padding:12px 18px; background:#1db954; color:#000; border:0; border-radius:20px; }
+  .ok { color:#1db954 } .fail { color:#ff5c5c } .info { color:#888 }
+  canvas { width:100%; height:80px; background:#1a1a1a; display:block; margin:8px 0 }
+  li { margin:4px 0; word-break:break-word }
+</style>
+</head>
+<body>
+<!-- Throwaway spike: tests IA access from a browser origin. Not part of the app. -->
+<p><button id="run">Run tests</button> <span class="info">Tap to run, needed on iOS for audio.</span></p>
+<ol id="out"></ol>
+<canvas id="wave" width="800" height="80"></canvas>
+<audio id="aud" controls preload="metadata" style="width:100%"></audio>
+<script type="module">
+const out = document.getElementById('out');
+const results = [];
+function log(name, ok, detail = '') {
+  results.push({ name, ok, detail });
+  const li = document.createElement('li');
+  li.className = ok === null ? 'info' : ok ? 'ok' : 'fail';
+  li.textContent = `${ok === null ? 'INFO' : ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  -  ' + detail : ''}`;
+  out.appendChild(li);
+}
+async function step(name, fn) {
+  const t0 = performance.now();
+  try { const d = await fn(); log(name, true, `${d ?? ''} (${Math.round(performance.now() - t0)} ms)`); return true; }
+  catch (e) { log(name, false, String(e && e.message || e)); return false; }
+}
+const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(`timeout: ${what}`)), ms))]);
+
+async function run() {
+  out.innerHTML = ''; results.length = 0;
+  log('Origin', null, location.origin + '  UA: ' + navigator.userAgent);
+  let id, mp3, video;
+
+  await step('Search (advancedsearch)', async () => {
+    const q = encodeURIComponent('collection:78rpm AND mediatype:audio');
+    const r = await fetch(`https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=20&page=1&sort[]=random&output=json`);
+    const j = await r.json();
+    const docs = j?.response?.docs ?? [];
+    if (!docs.length) throw new Error('no docs');
+    id = docs[0].identifier;
+    return `${j.response.numFound} found, picked ${id}`;
+  });
+
+  await step('Scrape API (check results match the query)', async () => {
+    const r = await fetch('https://archive.org/services/search/v1/scrape?q=collection%3Aprelinger%20AND%20mediatype%3Amovies&fields=identifier,mediatype&count=100');
+    const j = await r.json();
+    const bad = (j.items ?? []).filter(x => x.mediatype !== 'movies').length;
+    if (bad) throw new Error(`${bad} of ${j.items.length} items are not movies (stale or mismatched result)`);
+    return `total ${j.total}`;
+  });
+
+  await step('Search video (prelinger)', async () => {
+    const q = encodeURIComponent('collection:prelinger AND mediatype:movies');
+    const j = await (await fetch(`https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&rows=10&sort[]=random&output=json`)).json();
+    video = j?.response?.docs?.[0]?.identifier;
+    if (!video) throw new Error('no docs');
+    return video;
+  });
+
+  await step('Metadata', async () => {
+    const r = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}`);
+    const j = await r.json();
+    const f = (j.files ?? []).find(f => f.format === 'VBR MP3') ?? (j.files ?? []).find(f => /\.mp3$/i.test(f.name));
+    if (!f) throw new Error('no MP3 derivative');
+    mp3 = { url: `https://archive.org/download/${encodeURIComponent(id)}/${f.name.split('/').map(encodeURIComponent).join('/')}`, size: Number(f.size) || 0, length: f.length };
+    return `${f.name} (${(mp3.size / 1e6).toFixed(1)} MB, length "${f.length}")`;
+  });
+  if (!mp3) return finish();
+
+  await step('Audio element streaming (no CORS mode)', async () => {
+    const a = document.getElementById('aud');
+    a.src = mp3.url;
+    await withTimeout(new Promise((res, rej) => { a.onloadedmetadata = res; a.onerror = () => rej(new Error('media error ' + a.error?.code)); a.load(); }), 15000, 'loadedmetadata');
+    return `duration ${a.duration.toFixed(1)} s`;
+  });
+
+  await step('Audio element with crossOrigin=anonymous', async () => {
+    const a = new Audio(); a.crossOrigin = 'anonymous'; a.preload = 'metadata'; a.src = mp3.url;
+    await withTimeout(new Promise((res, rej) => { a.onloadedmetadata = res; a.onerror = () => rej(new Error('media error ' + a.error?.code)); }), 15000, 'loadedmetadata');
+    return `duration ${a.duration.toFixed(1)} s`;
+  });
+
+  await step('Range fetch bytes=0-65535 (via redirect)', async () => {
+    const r = await fetch(mp3.url, { headers: { Range: 'bytes=0-65535' } });
+    const b = await r.arrayBuffer();
+    return `HTTP ${r.status}, ${b.byteLength} bytes, final ${new URL(r.url).host}`;
+  });
+
+  let buf;
+  await step('Full fetch of MP3 (via redirect)', async () => {
+    const r = await fetch(mp3.url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    buf = await r.arrayBuffer();
+    return `${(buf.byteLength / 1e6).toFixed(2)} MB from ${new URL(r.url).host}`;
+  });
+
+  if (buf) await step('decodeAudioData + 600 peak buckets', async () => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = performance.now();
+    const audio = await ctx.decodeAudioData(buf);
+    const decodeMs = Math.round(performance.now() - t0);
+    const data = audio.getChannelData(0), n = 600, size = Math.floor(data.length / n), peaks = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let m = 0; for (let j = i * size, e = j + size; j < e; j++) { const v = Math.abs(data[j]); if (v > m) m = v; } peaks[i] = m; }
+    const c = document.getElementById('wave'), g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#1db954';
+    const w = c.width / n;
+    for (let i = 0; i < n; i++) { const h = Math.max(1, peaks[i] * c.height); g.fillRect(i * w, (c.height - h) / 2, Math.max(1, w - 0.5), h); }
+    ctx.close();
+    return `${audio.duration.toFixed(1)} s, ${audio.sampleRate} Hz, ${audio.numberOfChannels} ch, decode ${decodeMs} ms`;
+  });
+
+  await step('Thumbnail <img>', () => new Promise((res, rej) => {
+    const i = new Image(); i.onload = () => res(`${i.naturalWidth}x${i.naturalHeight}`); i.onerror = () => rej(new Error('img error'));
+    i.src = `https://archive.org/services/img/${encodeURIComponent(id)}`;
+  }));
+
+  if (video) await step('Video element metadata (h.264)', async () => {
+    const r = await fetch(`https://archive.org/metadata/${encodeURIComponent(video)}`);
+    const j = await r.json();
+    const f = (j.files ?? []).find(f => f.format === 'h.264 IA') ?? (j.files ?? []).find(f => f.format === 'h.264') ?? (j.files ?? []).find(f => /\.mp4$/i.test(f.name));
+    if (!f) throw new Error('no mp4 in ' + video);
+    const v = document.createElement('video'); v.muted = true; v.preload = 'metadata';
+    v.src = `https://archive.org/download/${encodeURIComponent(video)}/${f.name.split('/').map(encodeURIComponent).join('/')}`;
+    await withTimeout(new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('media error ' + v.error?.code)); }), 15000, 'video metadata');
+    return `${f.name} ${v.videoWidth}x${v.videoHeight}, ${v.duration.toFixed(0)} s`;
+  });
+
+  finish();
+}
+function finish() { window.__spike = results; document.title = 'DONE'; }
+document.getElementById('run').onclick = run;
+if (new URLSearchParams(location.search).has('auto')) run();
+</script>
+</body>
+</html>

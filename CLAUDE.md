@@ -1,0 +1,197 @@
+# CLAUDE.md
+
+## Project
+
+A Spotify-simple web app for browsing and playing audio and video from the Internet Archive (IA). Built for digging through old vinyl rips, radio and film audio, and quickly auditioning material to sample on an Akai MPC.
+
+Working name: **Crate**. Change it freely.
+
+The owner is a producer, not a casual listener. Speed of audition, saving finds, and tracking what has been sampled matter more than polish or social features.
+
+## Primary use case
+
+1. Open the app on a phone.
+2. Browse IA audio and video, or pull a random "crate" of records.
+3. Tap to play instantly, scrub with a waveform, loop a section if possible.
+4. Save anything good to a library.
+5. Download the original file (or play out over USB to the MPC).
+6. Log which tracks have been sampled, with notes.
+
+## Scope
+
+In scope:
+
+- IA audio and video only (mediatype `audio` and `movies`)
+- Search, browse by collection, random crate
+- Playback with waveform scrubber (audio)
+- Saved library and sample log, stored locally
+- Download original file button
+
+Out of scope for v1:
+
+- Accounts, sync, social features
+- Any IA content that is not audio or video (books, software, images, web)
+- Native iOS app (revisit after the web version proves useful)
+- Uploading anything to IA
+- Any backend server
+
+## Stack
+
+- Vite + TypeScript
+- React (or Svelte if Claude Code prefers, but pick one and stay with it)
+- Tailwind for styling
+- Web Audio API for waveform and playback analysis
+- IndexedDB (via `idb` or Dexie) for library and sample log
+- PWA: web manifest and service worker so it installs to the iOS home screen
+- No backend. All requests go from the browser straight to archive.org.
+
+Keep dependencies minimal. Prefer the platform over a library where it is reasonable.
+
+## Internet Archive API notes
+
+Verify each of these against live responses before building on them. Do not trust this file over what the API actually returns.
+
+- Search: `https://archive.org/advancedsearch.php?q=...&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=50&page=1&output=json`
+- Item metadata (file list, derivatives): `https://archive.org/metadata/{identifier}`
+- File download or stream: `https://archive.org/download/{identifier}/{filename}`
+- Thumbnail: `https://archive.org/services/img/{identifier}`
+- Useful collections to start with (check they exist and are populated): `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`, `prelinger` (video)
+- Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
+
+### Spike findings (2026-12-09, desktop Chrome headless + curl; iOS Safari not yet tested)
+
+Spike page: `spike/index.html` (throwaway). Run `python3 -m http.server 5299` in `spike/` and open it.
+
+- CORS is fine everywhere that matters. `advancedsearch`, `metadata`, `download` (302 and the final host) all send `Access-Control-Allow-Origin: *`. Full `fetch` of the MP3 plus `decodeAudioData` works (5.7 MB, 3.7 min decoded in ~370 ms). `<audio crossOrigin="anonymous">` works, so `MediaElementAudioSourceNode` is available.
+- Downloads redirect to `dn*.ca.archive.org` as well as `dn*.us.archive.org`. Do not hard-code a host.
+- The dn hosts answer `OPTIONS` preflight with **405**. Only make simple requests to them: no custom headers. A single `Range: bytes=a-b` worked in Chrome, where Range counts as a safelisted header. That has not been confirmed in Safari, so treat chunked range decoding as unverified.
+- Thumbnails (`services/img`) have no CORS header. Fine for `<img>`, but they cannot be read into a canvas.
+- `length` in metadata comes in mixed formats: seconds (`"181.27"`) or `"mm:ss"` (`"03:01"`). Parse both, and expect `hh:mm:ss` too.
+- Items often hold several VBR MP3s (for example different EQ transfers of one 78). Originals are often huge WAVs, around 280 MB for 3 min. Always show the size before downloading.
+- Collections exist (item counts): 78rpm 334k, georgeblood 187k, oldtimeradio 58k, audio_music 556k, netlabels 81k, prelinger 10.6k. Collections can contain other media types (a book turned up in 78rpm), so always filter by `mediatype`.
+- Deep paging: `advancedsearch` returns a `DEEP_PAGING` error past 10,000 results (`page*rows > 10000`).
+- `sort[]=random` works, but seeded variants (`random_1234`) are rejected, and results are cached server-side per exact URL. Repeating a URL returns the same "random" set. Unknown query params are rejected, so you cannot add a cache-buster.
+- The scrape API (`services/search/v1/scrape`) is **unreliable**. It returned results for a different, earlier query several times, and once an empty set. Do not use it without checking that the results match the query.
+- Decision for crates: a client-side seeded PRNG picks collection, decade/year and page (within the 10k window, stable sort), then picks items. Also store the resulting identifier list with the seed, so reopening a crate never depends on the index staying the same.
+
+Known risks to test early:
+
+- **CORS.** Confirm that search, metadata, and file fetches work from a browser origin. Confirm that `download` redirects to a `dn*.us.archive.org` host that also allows CORS. If audio fetches are blocked, waveform generation needs a fallback (see below).
+- **Deep paging.** `advancedsearch` limits how far you can page. Test it. If random offsets fail past a threshold, use the scraping API or narrow queries instead.
+- **Messy metadata.** Artist, title, year and cover art are uploader-written and often missing or wrong. Never assume a field exists. Always have a fallback display (identifier, filename).
+- **Rate limits.** Be polite. Debounce search, cache responses, avoid fetching metadata for items the user has not opened.
+
+## Features
+
+### 1. Home and search
+
+- Single search box, audio/video toggle, collection chips.
+- Results as a compact list: small artwork, title, creator, year, duration if known.
+- Tapping a result starts playback immediately. No intermediate detail page.
+
+### 2. Crate browser
+
+- "New crate" button generates a random set of about 12 to 20 records from chosen collections and optional decade filter.
+- Show as a stack or horizontal flip-through, each item with artwork, title, year.
+- Swipe or tap to flip through, tap to play, save button on each.
+- Crate is reproducible: store the seed so the user can reopen the same crate.
+
+### 3. Player
+
+- Persistent bottom mini-player, expands to full screen (Spotify pattern).
+- Waveform scrubber for audio. Tap or drag to seek.
+- Play, pause, back 10s, forward 10s.
+- Loop region (set A and B points). This is high value for sample hunting.
+- Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
+- Video items: standard video player with the same controls minus waveform.
+- Media Session API wired up for lock screen controls.
+
+### 4. Library
+
+- Save any item with one tap.
+- Simple lists: Saved, Sampled. Optional user tags.
+- Stores identifier, title, creator, year, the chosen file, and thumbnail URL.
+
+### 5. Sample log
+
+- Mark an item as sampled with a date and free-text note (MPC pad, project name, section used).
+- Optionally store the loop region (A and B timestamps) that was sampled.
+- Show a clearance reminder field: "cleared / uncleared / public domain / unknown". Default to unknown. This is for the owner's own tracking, not legal advice.
+- Export log as JSON or CSV.
+
+### 6. Download
+
+- Button to download the original file, not the MP3 derivative.
+- Show file format and size before downloading.
+
+## Waveform approach
+
+1. Fetch the small MP3 derivative.
+2. Decode with `AudioContext.decodeAudioData`.
+3. Reduce to a fixed number of peak buckets (about 400 to 800).
+4. Cache the peaks in IndexedDB keyed by identifier and filename.
+5. Draw on canvas, with a progress overlay.
+
+Fallbacks:
+
+- If CORS blocks the fetch, draw a plain progress bar with no waveform and note the limitation. Do not build a proxy server without asking.
+- For very long files (over about 30 minutes), skip full decode and show a simple scrubber, or decode in chunks using range requests.
+
+## Design
+
+- Dark, flat, minimal. Close to Spotify's layout: bottom nav (Home, Crate, Library), mini-player above it.
+- Large tap targets. Designed for one-handed phone use first, desktop second.
+- No onboarding, no empty-state marketing copy.
+- Fast. Show something within a second. Use skeletons rather than spinners.
+- Use the `frontend-design` skill if available, but keep the Spotify-like simplicity as the constraint.
+
+## Project structure
+
+Suggested layout, adjust if there is a good reason:
+
+```
+src/
+  api/        IA client (search, metadata, file URL helpers)
+  audio/      playback, waveform generation, loop logic
+  db/         IndexedDB schema and queries
+  features/   home, crate, player, library, samplelog
+  components/ shared UI
+  lib/        small utilities
+public/
+  manifest.webmanifest
+```
+
+## Conventions
+
+- TypeScript strict mode on.
+- Every IA response is untrusted and partial. Validate and default every field.
+- Keep IA access in `src/api` only. UI code never builds IA URLs by hand.
+- British English in all user-facing copy and comments.
+- No emojis in the UI.
+- Small commits with plain messages.
+- Write tests for the IA client parsing, peak generation, and the crate seed logic. Skip UI tests for v1.
+
+## Build order
+
+1. **Spike (do this first, report back).** Single throwaway page that tests: search from the browser, metadata fetch, audio streaming, `decodeAudioData` on a derivative MP3, and CORS on all of it. Tell the owner what works and what is blocked before building anything else.
+2. App shell, routing, bottom nav, mini-player.
+3. Search and playback.
+4. Waveform scrubber and loop region.
+5. Library (save, list).
+6. Crate browser.
+7. Sample log and export.
+8. Download original.
+9. PWA install, Media Session, polish.
+
+## Working agreement
+
+- Ask before adding a backend, a paid service, or any dependency that is large or hard to remove.
+- If the spike shows CORS blocks a core feature, stop and present options rather than quietly working around it.
+- Prefer a rough working version of each step over a polished partial one.
+- Keep this file updated when decisions change.
+
+## Open questions
+
+- Native iOS later, or stay as a PWA? Decide after using the web version for a few weeks.
+- Which collections give the best crate results? Tune after the spike.
+- Is background audio reliable enough in an installed iOS PWA? Test early on a real device.
