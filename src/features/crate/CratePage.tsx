@@ -174,8 +174,12 @@ export function CratePage() {
           ))}
         </div>
       </div>
+      <p className="mt-1 max-w-prose px-4 text-sm text-muted-foreground">
+        The charity shop bin, online. A crate is {DEFAULT_CRATE_SIZE} records pulled at random from the collections you pick, so you hear things you would never think to search for. Flip
+        through, play anything that catches your ear, and save the gems. Every crate is kept, so you can go back to the same one.
+      </p>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {collections.map((c) => (
           <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
             {c.label}
@@ -205,6 +209,10 @@ export function CratePage() {
         </button>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </div>
+
+      {!loading && !crate && !error && (
+        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New crate.</p>
+      )}
 
       {(loading || crate) && (
         <section className="mt-6">
