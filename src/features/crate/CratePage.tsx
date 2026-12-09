@@ -1,4 +1,4 @@
-import { Dices, Play } from 'lucide-react'
+import { Box, Dices, GalleryHorizontal, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { collections } from '@/api/collections'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
@@ -8,10 +8,15 @@ import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { cn } from '@/lib/utils'
 import { buildCrate, type CrateRecord } from './buildCrate'
+import { CrateRifle } from './CrateRifle'
 import { DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
 
 const DECADES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
 const OPTIONS_KEY = 'crate:options'
+const VIEW_KEY = 'crate:view'
+
+type View = 'strip' | 'rifle'
+const loadView = (): View => (localStorage.getItem(VIEW_KEY) === 'rifle' ? 'rifle' : 'strip')
 
 function loadOptions(): CrateSpec {
   const fallback: CrateSpec = { collections: [collections[0].id], decade: null, size: DEFAULT_CRATE_SIZE }
@@ -84,6 +89,7 @@ export function CratePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [position, setPosition] = useState(0)
+  const [view, setView] = useState<View>(loadView)
   const strip = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
 
@@ -152,8 +158,33 @@ export function CratePage() {
 
   return (
     <div className="pb-6">
-      <div className="px-4 pt-4">
+      <div className="flex items-center justify-between px-4 pt-4">
         <h1 className="text-2xl font-bold">Crate</h1>
+        <div role="radiogroup" aria-label="Crate view" className="flex rounded-full bg-card p-1">
+          {(
+            [
+              ['strip', 'Cards', GalleryHorizontal],
+              ['rifle', 'Rifle through', Box],
+            ] as const
+          ).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              aria-label={label}
+              title={label}
+              onClick={() => {
+                setView(v)
+                setPosition(0)
+                localStorage.setItem(VIEW_KEY, v)
+              }}
+              className={cn('flex h-8 w-10 items-center justify-center rounded-full', view === v ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
+            >
+              <Icon className="size-4" />
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -199,17 +230,23 @@ export function CratePage() {
               </span>
             )}
           </div>
-          <div
-            ref={strip}
-            onScroll={onScroll}
-            className="mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-[14%] pb-2 [scrollbar-width:none] md:px-4"
-          >
-            {loading
-              ? Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)
-              : crate?.items.map((stub, i) => (
-                  <Card key={stub.identifier} stub={stub} active={player.track?.identifier === stub.identifier} onPlay={() => play(i)} />
-                ))}
-          </div>
+          {view === 'rifle' && !loading && crate ? (
+            <div className="mt-2">
+              <CrateRifle key={crate.id} items={crate.items} activeIdentifier={player.track?.identifier} onPlay={play} onPosition={setPosition} />
+            </div>
+          ) : (
+            <div
+              ref={strip}
+              onScroll={onScroll}
+              className="mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-[14%] pb-2 [scrollbar-width:none] md:px-4"
+            >
+              {loading
+                ? Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)
+                : crate?.items.map((stub, i) => (
+                    <Card key={stub.identifier} stub={stub} active={player.track?.identifier === stub.identifier} onPlay={() => play(i)} />
+                  ))}
+            </div>
+          )}
           {!loading && crate && (
             <div className="mt-3 px-4">
               <button type="button" onClick={() => play(0)} className="flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium">

@@ -115,6 +115,10 @@ As built (step 6):
 - `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
 - Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. The newest 30 are kept, and the latest reopens on load. Reopening never re-queries IA.
 - UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play crate" (queues the crate), and Recent crates.
+- Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
+  - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).
+  - Controls: drag down or swipe left to flip records towards you; a flick carries on up to 4 records. The wheel and arrow keys also flip. Tap the front record to play it, or tap one peeking out behind to jump there.
+  - The stage blocks native image drag, because it cancels the pointer mid-flip. A pointer cancel is never treated as a tap.
 
 ### 3. Player
 
