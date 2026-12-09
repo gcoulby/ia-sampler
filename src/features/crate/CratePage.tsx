@@ -1,9 +1,10 @@
 import { Box, ChevronRight, Dices, GalleryHorizontal, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { collections } from '@/api/collections'
+import { collections, stripCollections } from '@/api/collections'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 import { Chip } from '@/components/Chip'
+import { CollectionSheet, MoreChip } from '@/components/CollectionSheet'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { hrefFor } from '@/lib/router'
@@ -95,6 +96,17 @@ export function CratePage() {
     localStorage.setItem(OPTIONS_KEY, JSON.stringify(next))
   }
 
+  const [picking, setPicking] = useState(false)
+  // The strip takes up picks only when the sheet closes, so a chip turned off in the strip stays put.
+  const [stripPicks, setStripPicks] = useState(options.collections)
+  const chips = stripCollections(collections, stripPicks)
+  const chipStrip = useRef<HTMLDivElement>(null)
+  const closePicker = () => {
+    setPicking(false)
+    setStripPicks(options.collections)
+    chipStrip.current?.scrollTo({ left: 0 })
+  }
+
   const toggleCollection = (id: string) => {
     const has = options.collections.includes(id)
     // Keep at least one collection selected.
@@ -169,13 +181,27 @@ export function CratePage() {
         through, play anything that catches your ear, and save the gems. Every dig is kept in your Library.
       </p>
 
-      <div className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-        {collections.map((c) => (
+      <div ref={chipStrip} className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        {chips.map((c) => (
           <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
             {c.label}
           </Chip>
         ))}
+        <MoreChip onClick={() => setPicking(true)} count={collections.length - chips.length} />
       </div>
+      {picking && (
+        <CollectionSheet
+          list={collections}
+          isOn={(id) => options.collections.includes(id)}
+          onPick={toggleCollection}
+          onClose={closePicker}
+          footer={
+            <button type="button" onClick={closePicker} className="mt-5 h-11 w-full rounded-full bg-foreground font-semibold text-background">
+              Done · {options.collections.length} selected
+            </button>
+          }
+        />
+      )}
       <div className="mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         <Chip on={options.decade === null} onClick={() => updateOptions({ ...options, decade: null })}>
           Any year

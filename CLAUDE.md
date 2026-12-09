@@ -64,7 +64,8 @@ Verify each of these against live responses before building on them. Do not trus
 - File download or stream: `https://archive.org/download/{identifier}/{filename}`
 - Thumbnail: `https://archive.org/services/img/{identifier}`
 - Collection chips live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. Chips are shortcuts only: the app must keep working across the whole archive ("All").
-- Other starters: `78rpm`, `georgeblood`, `oldtimeradio`, `audio_music`, `netlabels`; video: `prelinger`, `feature_films`, `classic_tv`.
+- About 40 collections (2026-12-09), each with a `group` (Records, Tapes, Styles, Radio and spoken word, Sounds, Free music; Archive film, TV and adverts, Films and cartoons). Each was checked live: it exists, holds items of its kind, and a random sample of its items had public, playable files. Collections whose samples had no playable files (NASA audio, radio promos, German vinyl) were left out. `album_recordings` (LP Records, ~32k) is the parent of the `vinyl_*` LP collections.
+- Chips marked `featured` show in the strips on Home and Dig, followed by a "More" chip that opens `CollectionSheet` with every collection in its groups (one pick on Home, several on Dig). A collection picked from the sheet joins the start of the strip so it stays in view. On Dig the strip takes up picks only when the sheet closes.
 - Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
 - IA's precomputed "Columbia Peaks" (`.afpk`) files are served without CORS and use an undocumented format, so they cannot replace decoding the MP3 for waveforms.
 - Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
