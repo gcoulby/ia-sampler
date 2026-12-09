@@ -2,24 +2,13 @@ import { Ellipsis, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
+import { Chip } from '@/components/Chip'
 import { cn } from '@/lib/utils'
 import { displayName, metaLine } from '@/features/player/names'
 import { allTags, filterSaved, savedKey, stubFromSaved, type SavedItem } from './saved'
 import { TagEditor } from './TagEditor'
 import { remove, setTags, useLibrary } from './useLibrary'
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn('h-8 shrink-0 rounded-full px-3 text-sm whitespace-nowrap', on ? 'bg-foreground text-background' : 'bg-card text-foreground')}
-    >
-      {children}
-    </button>
-  )
-}
+import { SampledList } from '@/features/samplelog/SampledList'
 
 function Row({ item, active, editing, onPlay, onEdit }: { item: SavedItem; active: boolean; editing: boolean; onPlay: () => void; onEdit: () => void }) {
   // The file name says more than the record title for compilations, so show it when there is one.
@@ -55,7 +44,7 @@ function Row({ item, active, editing, onPlay, onEdit }: { item: SavedItem; activ
   )
 }
 
-export function LibraryPage() {
+function SavedList() {
   const { items, loaded, error } = useLibrary()
   const player = usePlayer()
   const [text, setText] = useState('')
@@ -68,9 +57,8 @@ export function LibraryPage() {
   const current = player.track && 'files' in player.track ? savedKey(player.track.identifier, player.track.files[player.fileIndex]?.name) : null
 
   return (
-    <div className="pb-4">
-      <div className="px-4 pt-4">
-        <h1 className="text-2xl font-bold">Library</h1>
+    <div>
+      <div className="px-4">
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
         {items.length > 0 && (
           <label className="mt-3 flex h-10 items-center gap-2 rounded-md bg-card px-3">
@@ -119,6 +107,39 @@ export function LibraryPage() {
           />
         ))}
       </ul>
+    </div>
+  )
+}
+
+type Tab = 'saved' | 'sampled'
+
+export function LibraryPage() {
+  const [tab, setTab] = useState<Tab>('saved')
+  return (
+    <div className="pb-4">
+      <div className="px-4 pt-4">
+        <h1 className="text-2xl font-bold">Library</h1>
+        <div role="tablist" aria-label="Library" className="mt-3 flex gap-2">
+          {(
+            [
+              ['saved', 'Saved'],
+              ['sampled', 'Sampled'],
+            ] as const
+          ).map(([t, label]) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={cn('h-9 rounded-full px-4 text-sm font-medium', tab === t ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {tab === 'saved' ? <SavedList /> : <SampledList />}
     </div>
   )
 }

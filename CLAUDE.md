@@ -146,7 +146,6 @@ As built (step 5):
 - Playing from the library queues the visible (filtered) list. Each entry plays only its saved file (`TrackStub.onlyFile`), so next and previous move between saved entries. If the file has gone from the item, all its files play.
 - Library page: newest first, a text filter (title, creator, file, tags), tag chips, and a "..." per row for tags and Remove. Tags are trimmed and de-duplicated ignoring case.
 - State lives in a module-level store (`useLibrary`, `useSyncExternalStore`), so every save button stays in step.
-- The Sampled list arrives with the sample log (step 7).
 
 ### 5. Sample log
 
@@ -154,6 +153,18 @@ As built (step 5):
 - Optionally store the loop region (A and B timestamps) that was sampled.
 - Show a clearance reminder field: "cleared / uncleared / public domain / unknown". Default to unknown. This is for the owner's own tracking, not legal advice.
 - Export log as JSON or CSV.
+
+As built (step 7):
+
+- Entries live in the IndexedDB `samples` store (db version 4), keyed by id (`randomUUID`, with a fallback because the phone can reach the dev server over plain http). A track can have several entries, one per chop.
+- Each entry holds: the date (local YYYY-MM-DD), a note, an optional loop `{ start, end }` in seconds, and a clearance (`unknown` by default). Display fields are copied, as for saves.
+- Logging: "Log sample" in the full player opens a `<dialog>` sheet (`components/Sheet.tsx`). It offers the current loop, ticked by default. It shows "Sampled once" or "Sampled n times" for the playing file.
+- Library has Saved and Sampled tabs. Sampled has a text filter (including notes), clearance chips, and "..." to edit or delete.
+- Tapping an entry reopens the file starting on its loop, with the loop on (`TrackStub.startLoop`, applied in `playFile` only for the pinned file).
+- Export (of the filtered list):
+  - CSV: RFC 4180 quoting, a UTF-8 BOM and CRLF for Excel. Fields starting with `= + - @` get a leading `'`, so uploader-written titles cannot run as formulas. Loop times are given as both m:ss.mmm and seconds, and each row has its item URL.
+  - JSON: `{ app, kind: 'sample-log', version: 1, exportedAt, samples }`.
+  - Touch devices get the share sheet, because download links are unreliable in iOS home-screen apps. Everything else gets a download.
 
 ### 6. Download
 

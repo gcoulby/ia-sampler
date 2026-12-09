@@ -4,6 +4,7 @@ import { usePeaks } from '@/audio/usePeaks'
 import { Artwork } from '@/components/Artwork'
 import { formatTime } from '@/lib/time'
 import { SaveButton } from '@/features/library/SaveButton'
+import { LogSampleButton } from '@/features/samplelog/LogSampleButton'
 import { cn } from '@/lib/utils'
 import { LoopEditor } from './LoopEditor'
 import { displayName, metaLine, RATES } from './names'
@@ -94,6 +95,10 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
               className="h-16 rounded bg-card"
             />
           )}
+        </div>
+
+        <div className="mt-5">
+          <LogSampleButton />
         </div>
 
         <div className="mt-5 flex justify-center gap-1">

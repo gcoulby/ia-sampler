@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { collections } from '@/api/collections'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
+import { Chip } from '@/components/Chip'
 import { getRecentCrates, putCrate } from '@/db/db'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
@@ -37,19 +38,6 @@ function loadOptions(): CrateSpec {
 
 const collectionLabel = (id: string) => collections.find((c) => c.id === id)?.label ?? id
 const describe = (spec: CrateSpec) => [spec.collections.map(collectionLabel).join(', '), spec.decade ? `${spec.decade}s` : null].filter(Boolean).join(' · ')
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn('h-8 shrink-0 rounded-full px-3 text-sm whitespace-nowrap', on ? 'bg-foreground text-background' : 'bg-card text-foreground')}
-    >
-      {children}
-    </button>
-  )
-}
 
 function Card({ stub, active, onPlay }: { stub: TrackStub; active: boolean; onPlay: () => void }) {
   return (
