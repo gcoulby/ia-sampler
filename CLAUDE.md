@@ -106,11 +106,13 @@ Known risks to test early:
 
 ### 3. Player
 
-- Persistent bottom mini-player, expands to full screen (Spotify pattern).
+- Layout (Spotify pattern): a player bar is always at the bottom with the transport, so it never scrolls away. On phones it is two rows (artwork and title with a queue button, then scrubber and transport) above the bottom nav. From `md` up it is three columns (now playing; transport over a thin scrubber; loop, speed, queue, expand), and the nav becomes a left rail.
+- The full player (artwork, waveform, loop editor, speeds) opens in the main content area, not over the whole screen, so the bar stays visible.
+- The queue is a side panel that opens from the bar on any screen: beside the content from `lg` up, over the content area on phones.
 - Waveform scrubber for audio. Tap or drag to seek.
 - Play, pause, back 10s, forward 10s.
 - Loop region (set A and B points). This is high value for sample hunting. In the UI they are called **Loop start** and **Loop end**, never A/B. Each has a typed time field (m:ss.mmm, or plain seconds), ±10 ms nudges, and a Set button that marks the playhead. With a loop on, Play always starts from the loop start. The loop only wraps while playing, so you can seek freely while paused.
-- Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Full player transport: previous track, back 10 s, play, forward 10 s, next track.
+- Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Transport: previous track, back 10 s, play, forward 10 s, next track.
 - Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
 - Video items: standard video player with the same controls minus waveform.
 - Media Session API wired up for lock screen controls.
