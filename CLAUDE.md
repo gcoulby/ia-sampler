@@ -195,6 +195,16 @@ As built (step 9):
 - Media Session (`features/player/useMediaSession.ts`): title, artist, album and artwork; play, pause, previous and next track, and seek-to; position state; and the tab title. On a record with several files the file is the title and the record is the album. Skip ±10 s handlers are deliberately left out, because iOS would show them in place of previous and next.
 - Desktop keys (`useShortcuts.ts`), only when nothing is focused and no dialog is open: Space plays or pauses, the left and right arrows skip 10 s, Shift with an arrow changes track, and L toggles the loop.
 
+### Identity and deployment
+
+- Name **Crate**, wordmark "crate." (lowercase Geist Bold, amber full stop). The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
+- The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
+- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
+- Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
+- After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
+- Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.
+- `packageManager` in package.json pins pnpm for CI.
+
 ## Waveform approach
 
 1. Fetch the small MP3 derivative.
