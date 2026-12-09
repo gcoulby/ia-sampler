@@ -6,5 +6,5 @@ import { today, toCsv, toJson, type SampleEntry } from './samples'
 export async function exportSamples(entries: readonly SampleEntry[], format: 'csv' | 'json'): Promise<void> {
   const body = format === 'csv' ? toCsv(entries, itemPageUrl) : toJson(entries, itemPageUrl)
   const type = format === 'csv' ? 'text/csv' : 'application/json'
-  await saveFile(new File([body], `rummage-sample-log-${today()}.${format}`, { type }), 'Rummage sample log')
+  await saveFile(new File([body], `dig-sample-log-${today()}.${format}`, { type }), 'Dig sample log')
 }

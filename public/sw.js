@@ -1,10 +1,10 @@
-// Rummage service worker. Hand-written to avoid a build plugin.
+// Dig service worker. Hand-written to avoid a build plugin.
 // - Pages: network first, falling back to the cached shell, so updates arrive on the next load.
 // - Built assets (hashed names, never change): cache first.
 // - Internet Archive: never touched. Audio uses range requests and can be hundreds of MB,
 //   and thumbnails are opaque responses that cost a lot of quota.
-const SHELL = 'rummage-shell-v3'
-const ASSETS = 'rummage-assets-v3'
+const SHELL = 'dig-shell-v4'
+const ASSETS = 'dig-assets-v4'
 const MAX_ASSETS = 80
 
 self.addEventListener('install', (event) => {

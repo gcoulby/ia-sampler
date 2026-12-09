@@ -1,6 +1,6 @@
 {
-  "name": "Rummage",
-  "short_name": "Rummage",
+  "name": "Dig",
+  "short_name": "Dig",
   "description": "The charity shop record bin, online: dig the Internet Archive for samples, then audition, loop and log what you find.",
   "id": "./",
   "start_url": "./",

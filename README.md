@@ -2,12 +2,12 @@
   <img src="brand/mark.svg" alt="" width="112" height="112">
 </p>
 
-<h1 align="center">rummage.</h1>
+<h1 align="center">Dig.</h1>
 
 <p align="center"><strong>Crate digging for samples on the Internet Archive.</strong></p>
 
 <p align="center">
-  <a href="https://gcoulby.github.io/ia-sampler/"><strong>Open Rummage</strong></a>
+  <a href="https://gcoulby.github.io/ia-sampler/"><strong>Open Dig</strong></a>
   ·
   <a href="#install-it-on-your-phone">Install on your phone</a>
   ·
@@ -16,9 +16,9 @@
 
 ---
 
-You know the feeling: a charity shop record bin, a stack of sleeves nobody has touched in years, and somewhere in there a break, a vocal or a strange little string line that nobody else has sampled. Rummage is that bin, filled from the Internet Archive's millions of forgotten recordings: vinyl rips, 78s, radio shows and film soundtracks.
+You know the feeling: a charity shop record bin, a stack of sleeves nobody has touched in years, and somewhere in there a break, a vocal or a strange little string line that nobody else has sampled. Dig is that bin, filled from the Internet Archive's millions of forgotten recordings: vinyl rips, 78s, radio shows and film soundtracks.
 
-Rummage is a free web app. Pull a random crate or search for something specific, then audition it quickly. It works like a music player, but it is built for producers:
+Dig is a free web app. Pull a random handful of records or search for something specific, then audition it quickly. It works like a music player, but it is built for producers:
 
 - set a loop on a waveform;
 - change speed with the pitch following, as on a sampler;
@@ -29,20 +29,20 @@ Rummage is a free web app. Pull a random crate or search for something specific,
 There is no account and no server. Everything runs in your browser and talks straight to archive.org. Your library and sample log stay on your device.
 
 <p align="center">
-  <img src="docs/screenshots/desktop-player.png" alt="Rummage on desktop: a 1933 Mae West 78 in the full player, with a waveform, a loop set from 0:41.200 to 0:44.850 and a zoomed loop view" width="100%">
+  <img src="docs/screenshots/desktop-player.png" alt="Dig on desktop: a 1933 Mae West 78 in the full player, with a waveform, a loop set from 0:41.200 to 0:44.850 and a zoomed loop view" width="100%">
 </p>
 
 <p align="center">
   <img src="docs/screenshots/phone-search.png" alt="Search results on a phone, with artwork, title, artist and year" width="32%">
   &nbsp;
-  <img src="docs/screenshots/phone-crate.png" alt="A random crate on a phone, shown as a 3D record bin to flip through" width="32%">
+  <img src="docs/screenshots/phone-crate.png" alt="A random dig on a phone, shown as a 3D record bin to flip through" width="32%">
 </p>
 
 ## What it does
 
 **Search and browse.** One search box, audio or video, and shortcuts to good collections. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and others are one tap away. "All" searches the whole archive. Tap a result and it plays.
 
-**Random crates.** "New crate" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every crate is kept, so you can reopen it later.
+**Random digs.** "New dig" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every dig is kept in Library, then Digs, until you delete it, so you can go back to one.
 
 **Audition like a sampler.**
 - **Waveform.** Tap or drag on it to seek.
@@ -50,7 +50,7 @@ There is no account and no server. Everything runs in your browser and talks str
 - **Speed.** 0.5x to 2x, with the pitch following the speed.
 - **Moving around.** Next and previous step through a record's tracks, then on to the next record.
 
-**Library.** Save a single track or a whole record with one tap. Add tags and filter by them.
+**Library.** Save a single track or a whole record with one tap. Add tags and filter by them. Your past digs are here too.
 
 **Sample log.** Log a sample with:
 - the date;
@@ -71,15 +71,15 @@ Tap an entry to reopen the track already looping that section. You can export th
 
 ## Your data
 
-Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Export the sample log from Library, then Sampled, if you want a copy.
+Saves, digs, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Export the sample log from Library, then Sampled, if you want a copy.
 
-Rummage makes requests only to archive.org. It has no analytics and no tracking.
+Dig makes requests only to archive.org. It has no analytics and no tracking.
 
 ## A note on rights
 
-The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Rummage's clearance field helps you keep track; it does not tell you whether something is cleared.
+The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Dig's clearance field helps you keep track; it does not tell you whether something is cleared.
 
-Rummage is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
+Dig is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
 
 ## Development
 
@@ -112,7 +112,7 @@ src/
   api/        Internet Archive client: search, metadata, file URLs, parsing
   audio/      playback, waveform peaks, loop logic
   db/         IndexedDB schema and queries
-  features/   home, crate, player, library, samplelog, download
+  features/   home, crate (the Dig page), player, library, samplelog, download
   components/ shared UI
   lib/        small utilities
 public/       manifest, service worker, icons, social image
@@ -124,7 +124,7 @@ All requests to archive.org go through `src/api`. [`CLAUDE.md`](CLAUDE.md) holds
 - CORS behaviour per host;
 - the 10,000-result paging limit;
 - `.mp4` files served without CORS;
-- why crates use a seeded random generator rather than IA's random sort.
+- why digs use a seeded random generator rather than IA's random sort.
 
 ### Deploying
 
@@ -134,8 +134,8 @@ The build uses relative paths, so it works from any folder. The social-preview t
 
 ## Identity
 
-- **Name:** Rummage, written as the wordmark **rummage.**: lowercase Geist Bold with tight tracking and an amber full stop. (It was called Crate while it was being built; "Crate" is now the name of the random-crate tab.)
-- **Mark:** a record lifted out of a crate, the same picture as the crate view in the app.
+- **Name:** Dig, written as the wordmark **Dig.**: Geist Bold with tight tracking and an amber full stop. It was called Crate while it was being built. The random-records page is also called Dig.
+- **Mark:** a record lifted out of a crate, the same picture as the 3D record bin on the Dig page.
 
 | | Colour | Use |
 |---|---|---|
