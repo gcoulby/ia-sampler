@@ -6,6 +6,8 @@ import { hasFiles, PlayerContext, type PlayerApi, type PlayerState, type Track, 
 const initial: PlayerState = {
   track: null,
   fileIndex: 0,
+  queue: [],
+  queueIndex: 0,
   loading: false,
   buffering: false,
   playing: false,
@@ -16,7 +18,16 @@ const initial: PlayerState = {
   error: null,
 }
 
-export function PlayerProvider({ children }: { children: ReactNode }) {
+/** Seconds into a file after which "previous" restarts it rather than going back. */
+const RESTART_THRESHOLD = 3
+
+interface Props {
+  children: ReactNode
+  /** Fetches an item's files. Injected so the player does not depend on the IA client. */
+  loadTrack: (stub: TrackStub) => Promise<Track>
+}
+
+export function PlayerProvider({ children, loadTrack }: Props) {
   const [state, setState] = useState<PlayerState>(initial)
   const active = useRef<HTMLMediaElement>(audio)
   const stateRef = useRef(state)
@@ -51,11 +62,78 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  /** Loads and plays queue[index]; `fromEnd` starts on its last file, for "previous". */
+  const playQueueItem = useCallback(
+    (queue: TrackStub[], index: number, fromEnd = false) => {
+      const stub = queue[index]
+      if (!stub) return
+      const token = ++openToken.current
+      active.current.pause()
+      setState((s) => ({
+        ...s,
+        track: stub,
+        queue,
+        queueIndex: index,
+        fileIndex: 0,
+        loading: true,
+        loop: emptyLoop,
+        error: null,
+        currentTime: 0,
+        duration: 0,
+      }))
+      loadTrack(stub).then(
+      (track) => {
+        if (token !== openToken.current) return // a later tap won
+        if (!track.files.length) {
+          setState((s) => ({ ...s, track, loading: false, error: 'No playable file in this item.' }))
+          return
+        }
+        playFile(track, fromEnd ? track.files.length - 1 : 0)
+      },
+      (err: unknown) => {
+        if (token !== openToken.current) return
+        setState((s) => ({ ...s, loading: false, error: err instanceof Error ? err.message : 'Could not load this item.' }))
+      },
+    )
+    },
+    [loadTrack, playFile],
+  )
+
+  const open = useCallback(
+    (queue: TrackStub[], index: number) => {
+      unlockMedia()
+      playQueueItem(queue, index)
+    },
+    [playQueueItem],
+  )
+
+  const next = useCallback(() => {
+    const s = stateRef.current
+    if (hasFiles(s.track) && s.fileIndex < s.track.files.length - 1) playFile(s.track, s.fileIndex + 1)
+    else if (s.queueIndex < s.queue.length - 1) playQueueItem(s.queue, s.queueIndex + 1)
+  }, [playFile, playQueueItem])
+
+  const previous = useCallback(() => {
+    const s = stateRef.current
+    const el = active.current
+    if (el.currentTime > RESTART_THRESHOLD) el.currentTime = 0
+    else if (hasFiles(s.track) && s.fileIndex > 0) playFile(s.track, s.fileIndex - 1)
+    else if (s.queueIndex > 0) playQueueItem(s.queue, s.queueIndex - 1, true)
+    else el.currentTime = 0
+  }, [playFile, playQueueItem])
+
+  // The ended listener is attached once, so it reaches next() through a ref.
+  const nextRef = useRef(next)
+  useEffect(() => {
+    nextRef.current = next
+  }, [next])
+
   useEffect(() => {
     const update = (e: Event) => {
       const el = e.currentTarget as HTMLMediaElement
       if (el !== active.current) return
-      const jump = loopTarget(el.currentTime, stateRef.current.loop)
+      // Only wrap while playing, so the user can move freely while paused.
+      const jump = el.paused ? null : loopTarget(el.currentTime, stateRef.current.loop)
       if (jump !== null) el.currentTime = jump
       setState((s) => ({
         ...s,
@@ -69,11 +147,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (el !== active.current || !el.src.startsWith('http')) return
       setState((s) => ({ ...s, playing: false, loading: false, buffering: false, error: 'Could not play this file.' }))
     }
-    // Albums and multi-part recordings carry on to the next file.
+    // Carry on through the record, then the queue.
     const onEnded = (e: Event) => {
-      if (e.currentTarget !== active.current) return
-      const s = stateRef.current
-      if (hasFiles(s.track) && s.fileIndex < s.track.files.length - 1) playFile(s.track, s.fileIndex + 1)
+      if (e.currentTarget === active.current) nextRef.current()
     }
     const setBuffering = (buffering: boolean) => (e: Event) => {
       if (e.currentTarget === active.current) setState((s) => (s.buffering === buffering ? s : { ...s, buffering }))
@@ -101,28 +177,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         el.removeEventListener('pause', onPlaying)
       }
     }
-  }, [playFile])
-
-  const open = useCallback((stub: TrackStub, load: () => Promise<Track>) => {
-    unlockMedia()
-    const token = ++openToken.current
-    active.current.pause()
-    setState((s) => ({ ...s, track: stub, fileIndex: 0, loading: true, error: null, currentTime: 0, duration: 0 }))
-    load().then(
-      (track) => {
-        if (token !== openToken.current) return // a later tap won
-        if (!track.files.length) {
-          setState((s) => ({ ...s, track, loading: false, error: 'No playable file in this item.' }))
-          return
-        }
-        playFile(track, 0)
-      },
-      (err: unknown) => {
-        if (token !== openToken.current) return
-        setState((s) => ({ ...s, loading: false, error: err instanceof Error ? err.message : 'Could not load this item.' }))
-      },
-    )
-  }, [playFile])
+  }, [])
 
   const selectFile = useCallback((index: number) => {
     const t = stateRef.current.track
@@ -132,8 +187,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => {
     const el = active.current
     if (!el.src.startsWith('http')) return
-    if (el.paused) el.play().catch(() => undefined)
-    else el.pause()
+    if (el.paused) {
+      // With a loop on, play always starts from the loop start.
+      const loop = stateRef.current.loop
+      if (isActive(loop)) el.currentTime = loop.a
+      el.play().catch(() => undefined)
+    } else el.pause()
   }, [])
 
   const seek = useCallback((seconds: number) => {
@@ -179,9 +238,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(raf)
   }, [loopOn, state.playing])
 
+  const hasNext = (hasFiles(state.track) && state.fileIndex < state.track.files.length - 1) || state.queueIndex < state.queue.length - 1
+  const hasPrevious = state.fileIndex > 0 || state.queueIndex > 0
+
   const api = useMemo<PlayerApi>(
-    () => ({ ...state, open, selectFile, toggle, seek, skip, setRate, setLoopPoint, toggleLoop, clearLoop, getTime }),
-    [state, open, selectFile, toggle, seek, skip, setRate, setLoopPoint, toggleLoop, clearLoop, getTime],
+    () => ({
+      ...state,
+      open,
+      selectFile,
+      next,
+      previous,
+      hasNext,
+      hasPrevious,
+      toggle,
+      seek,
+      skip,
+      setRate,
+      setLoopPoint,
+      toggleLoop,
+      clearLoop,
+      getTime,
+    }),
+    [state, open, selectFile, next, previous, hasNext, hasPrevious, toggle, seek, skip, setRate, setLoopPoint, toggleLoop, clearLoop, getTime],
   )
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>

@@ -109,7 +109,8 @@ Known risks to test early:
 - Persistent bottom mini-player, expands to full screen (Spotify pattern).
 - Waveform scrubber for audio. Tap or drag to seek.
 - Play, pause, back 10s, forward 10s.
-- Loop region (set A and B points). This is high value for sample hunting.
+- Loop region (set A and B points). This is high value for sample hunting. In the UI they are called **Loop start** and **Loop end**, never A/B. Each has a typed time field (m:ss.mmm, or plain seconds), ±10 ms nudges, and a Set button that marks the playhead. With a loop on, Play always starts from the loop start. The loop only wraps while playing, so you can seek freely while paused.
+- Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Full player transport: previous track, back 10 s, play, forward 10 s, next track.
 - Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
 - Video items: standard video player with the same controls minus waveform.
 - Media Session API wired up for lock screen controls.

@@ -108,16 +108,16 @@ export function Waveform({ peaks, loading, duration, loop, getTime, view, onSeek
 
       // Labels only when the markers are far enough apart to read.
       const labels = loop.a === null || loop.b === null || x(loop.b) - x(loop.a) > 30
-      for (const [label, sec] of [['A', loop.a], ['B', loop.b]] as const) {
+      for (const [label, sec] of [['S', loop.a], ['E', loop.b]] as const) {
         if (sec === null || sec < win.start || sec > win.end) continue
         const mx = Math.round(x(sec)) + 0.5
         ctx.fillStyle = colours.region
         ctx.fillRect(mx - 1, 0, 2, h)
         if (!labels) continue
         ctx.font = '600 10px system-ui, sans-serif'
-        ctx.fillRect(label === 'A' ? mx - 1 : mx - 13, 0, 14, 13)
+        ctx.fillRect(label === 'S' ? mx - 1 : mx - 13, 0, 14, 13)
         ctx.fillStyle = '#000'
-        ctx.fillText(label, label === 'A' ? mx + 2 : mx - 10, 10)
+        ctx.fillText(label, label === 'S' ? mx + 2 : mx - 10, 10)
       }
 
       if (duration > 0 && t >= win.start && t <= win.end) {

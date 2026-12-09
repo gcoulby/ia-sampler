@@ -26,6 +26,9 @@ export type TrackStub = Omit<Track, 'files'>
 export interface PlayerState {
   track: TrackStub | Track | null
   fileIndex: number
+  /** The list the current item was started from, such as search results. */
+  queue: TrackStub[]
+  queueIndex: number
   loading: boolean
   /** Waiting for the network after play was requested. */
   buffering: boolean
@@ -38,9 +41,18 @@ export interface PlayerState {
 }
 
 export interface PlayerApi extends PlayerState {
-  /** Shows the stub at once, then plays the track when it resolves. Call from a tap handler. */
-  open: (stub: TrackStub, load: () => Promise<Track>) => void
+  /**
+   * Plays queue[index] and keeps the rest as the queue. Shows the item at once and plays it
+   * when its metadata arrives. Call from a tap handler so iOS allows playback.
+   */
+  open: (queue: TrackStub[], index: number) => void
   selectFile: (index: number) => void
+  /** Next file in this item, then the next item in the queue. */
+  next: () => void
+  /** Restarts the file if more than 3 s in, otherwise the previous file or item. */
+  previous: () => void
+  hasNext: boolean
+  hasPrevious: boolean
   toggle: () => void
   seek: (seconds: number) => void
   skip: (deltaSeconds: number) => void

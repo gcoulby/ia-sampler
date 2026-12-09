@@ -4,7 +4,7 @@ import { collections } from '@/api/collections'
 import { thumbnailUrl, type MediaKind } from '@/api/ia'
 import { usePlayer } from '@/audio/player-context'
 import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
-import { loadTrack, stubFromSearch } from '@/features/player/load'
+import { stubFromSearch } from '@/features/player/load'
 import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
 import { useSearch } from './useSearch'
@@ -92,17 +92,14 @@ export function HomePage() {
       )}
 
       <ul>
-        {results.items.map((item) => (
+        {results.items.map((item, index) => (
           <li key={item.identifier}>
             <ResultRow
               title={item.title}
               subtitle={[item.creator, item.year].filter(Boolean).join(' · ') || item.identifier}
               thumbnailUrl={thumbnailUrl(item.identifier)}
               active={player.track?.identifier === item.identifier}
-              onSelect={() => {
-                const stub = stubFromSearch(item, kind)
-                player.open(stub, () => loadTrack(stub))
-              }}
+              onSelect={() => player.open(results.items.map((i) => stubFromSearch(i, kind)), index)}
             />
           </li>
         ))}

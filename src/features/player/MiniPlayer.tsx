@@ -1,9 +1,9 @@
-import { LoaderCircle, Pause, Play } from 'lucide-react'
+import { LoaderCircle, Pause, Play, SkipForward } from 'lucide-react'
 import { usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 
 export function MiniPlayer({ onExpand }: { onExpand: () => void }) {
-  const { track, loading, buffering, playing, currentTime, duration, error, toggle } = usePlayer()
+  const { track, loading, buffering, playing, currentTime, duration, error, toggle, next, hasNext } = usePlayer()
   if (!track) return null
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
 
@@ -33,6 +33,15 @@ export function MiniPlayer({ onExpand }: { onExpand: () => void }) {
           ) : (
             <Play className="size-6 fill-current" />
           )}
+        </button>
+        <button
+          type="button"
+          onClick={next}
+          disabled={!hasNext}
+          aria-label="Next track"
+          className="-ml-2 flex size-11 items-center justify-center disabled:opacity-30"
+        >
+          <SkipForward className="size-5 fill-current" />
         </button>
       </div>
       <div className="h-0.5 bg-muted">
