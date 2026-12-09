@@ -3,8 +3,8 @@
 // - Built assets (hashed names, never change): cache first.
 // - Internet Archive: never touched. Audio uses range requests and can be hundreds of MB,
 //   and thumbnails are opaque responses that cost a lot of quota.
-const SHELL = 'crate-shell-v1'
-const ASSETS = 'crate-assets-v1'
+const SHELL = 'crate-shell-v2'
+const ASSETS = 'crate-assets-v2'
 const MAX_ASSETS = 80
 
 self.addEventListener('install', (event) => {

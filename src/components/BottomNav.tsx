@@ -1,4 +1,5 @@
 import { Disc3, Home, Library } from 'lucide-react'
+import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 import { hrefFor, type Route } from '@/lib/router'
 
@@ -26,7 +27,11 @@ export function BottomNav({ current, onNavigate, variant }: Props) {
           : 'grid grid-cols-3 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden',
       )}
     >
-      {rail && <span className="px-3 pt-1 pb-3 text-lg font-semibold">Crate</span>}
+      {rail && (
+        <a href={hrefFor('home')} onClick={onNavigate} aria-label="Crate home" className="px-2 pt-1 pb-4">
+          <Logo />
+        </a>
+      )}
       {items.map(({ route, label, Icon }) => (
         <a
           key={route}

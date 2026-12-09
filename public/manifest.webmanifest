@@ -1,7 +1,7 @@
 {
   "name": "Crate",
   "short_name": "Crate",
-  "description": "Dig through Internet Archive audio and video for samples.",
+  "description": "Dig the Internet Archive for samples: search, audition, loop and log what you sample.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
