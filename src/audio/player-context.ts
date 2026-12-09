@@ -19,6 +19,8 @@ export interface Track {
   thumbnailUrl?: string
   /** Play just this file of the item, as for a library entry, rather than every file. */
   onlyFile?: string
+  /** Loop to set when the pinned file starts, as when reopening a logged sample. */
+  startLoop?: { a: number; b: number }
   files: TrackFile[]
 }
 

@@ -45,15 +45,18 @@ export function PlayerProvider({ children, loadTrack }: Props) {
     active.current = el
     el.src = file.streamUrl
     el.playbackRate = stateRef.current.rate
+    // A reopened sample starts on its loop, already looping.
+    const start = track.startLoop && track.onlyFile === file.name ? track.startLoop : null
+    if (start) el.currentTime = start.a
     setState((s) => ({
       ...s,
       track,
       fileIndex: index,
       loading: false,
       buffering: true,
-      loop: emptyLoop,
+      loop: start ? { a: start.a, b: start.b, enabled: true } : emptyLoop,
       error: null,
-      currentTime: 0,
+      currentTime: start?.a ?? 0,
       duration: file.length ?? 0,
     }))
     el.play().catch((err: unknown) => {

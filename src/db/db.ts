@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { CrateRecord } from '@/features/crate/buildCrate'
 import type { SavedItem } from '@/features/library/saved'
+import type { SampleEntry } from '@/features/samplelog/samples'
 
 interface CrateDB extends DBSchema {
   /** Waveform peaks, keyed by `v2:${identifier}/${filename}` (see peaksKey). */
@@ -9,16 +10,19 @@ interface CrateDB extends DBSchema {
   saved: { key: string; value: SavedItem }
   /** Generated crates with their identifier lists, keyed by seed label. */
   crates: { key: string; value: CrateRecord; indexes: { createdAt: number } }
+  /** Sample log entries, keyed by id; several may share an identifier. */
+  samples: { key: string; value: SampleEntry }
 }
 
 let dbPromise: Promise<IDBPDatabase<CrateDB>> | null = null
 
 export function db(): Promise<IDBPDatabase<CrateDB>> {
-  dbPromise ??= openDB<CrateDB>('crate', 3, {
+  dbPromise ??= openDB<CrateDB>('crate', 4, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) d.createObjectStore('peaks')
       if (oldVersion < 2) d.createObjectStore('saved', { keyPath: 'key' })
       if (oldVersion < 3) d.createObjectStore('crates', { keyPath: 'id' }).createIndex('createdAt', 'createdAt')
+      if (oldVersion < 4) d.createObjectStore('samples', { keyPath: 'id' })
     },
   })
   return dbPromise
@@ -66,4 +70,16 @@ export async function putCrate(crate: CrateRecord): Promise<void> {
   await d.put('crates', crate)
   const keys = await d.getAllKeysFromIndex('crates', 'createdAt')
   await Promise.all(keys.slice(0, Math.max(0, keys.length - KEEP_CRATES)).map((k) => d.delete('crates', k)))
+}
+
+export async function getAllSamples(): Promise<SampleEntry[]> {
+  return (await db()).getAll('samples')
+}
+
+export async function putSample(entry: SampleEntry): Promise<void> {
+  await (await db()).put('samples', entry)
+}
+
+export async function deleteSample(id: string): Promise<void> {
+  await (await db()).delete('samples', id)
 }
