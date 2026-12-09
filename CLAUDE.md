@@ -104,6 +104,18 @@ Known risks to test early:
 - Swipe or tap to flip through, tap to play, save button on each.
 - Crate is reproducible: store the seed so the user can reopen the same crate.
 
+As built (step 6):
+
+- Choices: any of the collection chips (at least one) and an optional decade. They are kept in localStorage. A crate is 16 records.
+- `src/features/crate/seed.ts` (pure, tested):
+  1. mulberry32 is seeded from a random 32-bit seed (shown in base 36, such as `at104a`).
+  2. For each slot it picks a collection, with equal weight so the Vinyl Box is not drowned by 78rpm.
+  3. It picks a random page of 50 within the 10k window. Search uses `sort[]=identifier asc`, so page contents are stable.
+  4. It takes distinct items at random from each page, topping up from leftovers.
+- `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
+- Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. The newest 30 are kept, and the latest reopens on load. Reopening never re-queries IA.
+- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play crate" (queues the crate), and Recent crates.
+
 ### 3. Player
 
 - Layout (Spotify pattern): a player bar is always at the bottom with the transport, so it never scrolls away. On phones it is two rows (artwork and title with a queue button, then scrubber and transport) above the bottom nav. From `md` up it is three columns (now playing; transport over a thin scrubber; loop, speed, queue, expand), and the nav becomes a left rail.
@@ -126,7 +138,7 @@ Known risks to test early:
 As built (step 5):
 
 - A save is one item pinned to one file (the one playing), keyed `{identifier}/{file}` in the IndexedDB `saved` store (db version 2). On a 142-track compilation you save the track, not the record.
-- Save is the + / tick in the player bar and the full player, disabled until the file list has loaded.
+- Save is the + / tick (`SaveToggle`). In the player bar, full player and queue tracks it pins the file. On search rows, crate cards and queue "Next up" rows it saves the whole record (no file; shown as "Whole record", and every file plays). A whole-record save and a track save of the same item are separate entries.
 - Playing from the library queues the visible (filtered) list. Each entry plays only its saved file (`TrackStub.onlyFile`), so next and previous move between saved entries. If the file has gone from the item, all its files play.
 - Library page: newest first, a text filter (title, creator, file, tags), tag chips, and a "..." per row for tags and Remove. Tags are trimmed and de-duplicated ignoring case.
 - State lives in a module-level store (`useLibrary`, `useSyncExternalStore`), so every save button stays in step.

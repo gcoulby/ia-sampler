@@ -135,6 +135,15 @@ describe('URL helpers', () => {
   it('builds queries', () => {
     expect(buildSearchQuery({ text: '', kind: 'audio', collection: '78rpm' })).toBe('mediatype:audio AND collection:78rpm')
     expect(buildSearchQuery({ text: 'louis (armstrong', kind: 'audio' })).toBe('mediatype:audio AND (louis armstrong)')
+    expect(buildSearchQuery({ text: '', kind: 'audio', collection: 'the-vinyl-box', years: [1970, 1979] })).toBe(
+      'mediatype:audio AND collection:the-vinyl-box AND year:[1970 TO 1979]',
+    )
+  })
+
+  it('uses a stable identifier sort when asked, even with text', () => {
+    const url = searchUrl({ text: 'jazz', kind: 'audio', sort: 'identifier' })
+    expect(url).toContain('sort%5B%5D=identifier+asc')
+    expect(url).not.toContain('downloads')
   })
 
   it('sorts by downloads only when there is no text', () => {

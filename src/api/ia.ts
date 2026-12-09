@@ -14,6 +14,13 @@ export interface SearchParams {
   collection?: string
   page?: number
   rows?: number
+  /** Inclusive year range, such as a decade. Items with no year are left out. */
+  years?: [number, number]
+  /**
+   * 'identifier' gives a stable order, so the same page number returns the same items (crates rely on it).
+   * Default: relevance, or most downloaded when there is no text.
+   */
+  sort?: 'identifier'
 }
 
 /** Brackets that would break the Lucene query if left unbalanced. Quotes are left alone for phrase search. */
@@ -21,9 +28,10 @@ function cleanText(text: string): string {
   return text.replace(/[()[\]{}\\]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-export function buildSearchQuery({ text, kind, collection }: Pick<SearchParams, 'text' | 'kind' | 'collection'>): string {
+export function buildSearchQuery({ text, kind, collection, years }: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years'>): string {
   const parts = [`mediatype:${kind}`]
   if (collection) parts.push(`collection:${collection}`)
+  if (years) parts.push(`year:[${Math.trunc(years[0])} TO ${Math.trunc(years[1])}]`)
   const t = cleanText(text)
   if (t) parts.push(`(${t})`)
   return parts.join(' AND ')
@@ -35,8 +43,9 @@ export function searchUrl(params: SearchParams): string {
   const u = new URL(`${BASE}/advancedsearch.php`)
   u.searchParams.set('q', buildSearchQuery(params))
   for (const f of ['identifier', 'title', 'creator', 'year', 'date', 'mediatype']) u.searchParams.append('fl[]', f)
+  if (params.sort === 'identifier') u.searchParams.append('sort[]', 'identifier asc')
   // With no search text, relevance means nothing, so show the most played first.
-  if (!cleanText(params.text)) u.searchParams.append('sort[]', 'downloads desc')
+  else if (!cleanText(params.text)) u.searchParams.append('sort[]', 'downloads desc')
   u.searchParams.set('rows', String(rows))
   u.searchParams.set('page', String(page))
   u.searchParams.set('output', 'json')
