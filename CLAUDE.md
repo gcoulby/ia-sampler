@@ -124,10 +124,12 @@ As built (step 6):
   4. It takes distinct items at random from each page, topping up from leftovers.
 - `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
 - Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. Every one is kept until deleted (no cap; each is a few KB), and the latest reopens on load. Reopening never re-queries IA. `useCrates` is a module-level store shared by the Dig page and the Library.
+- While a crate is showing, the choices fold into one line (a summary such as "The Vinyl Box · Funk · 1970s" that opens them, beside a compact New crate button), to leave room for browsing. The intro shows only before the first crate.
 - UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the crate), and a "Your crates" link.
 - Library has a **Crates** tab (`CratesList.tsx`): every crate, newest first. Tap a crate to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/crates`; the old `#/library/digs` still works).
 - The route is `#/dig`; the old `#/crate` still works through an alias in `lib/router.ts`.
 - Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
+  - Flipped records stay in the crate: they lean towards you (at most about 40 degrees) and are painted under the front panel, which hides their lower part, so nothing passes through the box. The front panel is wide enough to cover their sides in perspective.
   - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).
   - Controls: drag down or swipe left to flip records towards you; a flick carries on up to 4 records. The wheel and arrow keys also flip. Tap the front record to play it, or tap one peeking out behind to jump there.
   - The stage blocks native image drag, because it cancels the pointer mid-flip. A pointer cancel is never treated as a tap.
