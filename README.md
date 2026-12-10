@@ -71,7 +71,7 @@ Tap an entry to reopen the track already looping that section. You can export th
 
 ## Your data
 
-Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Export the sample log from Library, then Sampled, if you want a copy.
+Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Use **Backup** in the Library to export everything (saves, sample log and crates) to one file, and import it on another device or after clearing your browser. Importing adds to what is there and never deletes anything.
 
 Dig makes requests only to archive.org. It has no analytics and no tracking.
 

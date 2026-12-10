@@ -14,20 +14,19 @@ interface CratesState {
 // Module-level, so the Dig page and the Library's Crates tab share it.
 let state: CratesState = { crates: [], currentId: null, loaded: false }
 const listeners = new Set<() => void>()
-let started = false
+let ready: Promise<void> | null = null
 
 function set(next: Partial<CratesState>) {
   state = { ...state, ...next }
   listeners.forEach((l) => l())
 }
 
-function start() {
-  if (started) return
-  started = true
-  getAllCrates().then(
+function start(): Promise<void> {
+  ready ??= getAllCrates().then(
     (stored) => set({ crates: [...state.crates, ...stored.filter((s) => !state.crates.some((c) => c.id === s.id))], loaded: true }),
     () => set({ loaded: true }), // storage unavailable: crates last until the page closes
   )
+  return ready
 }
 
 function subscribe(listener: () => void) {
@@ -44,6 +43,16 @@ export function useCrates(): CratesState & { current: CrateRecord | null } {
 export function addCrate(crate: CrateRecord): void {
   set({ crates: [crate, ...state.crates.filter((c) => c.id !== crate.id)], currentId: crate.id })
   putCrate(crate).catch(() => {})
+}
+
+/** Adds imported crates that are not already kept. Returns how many were added. */
+export async function mergeCrates(crates: CrateRecord[]): Promise<number> {
+  await start()
+  const fresh = crates.filter((c) => !state.crates.some((x) => x.id === c.id))
+  if (!fresh.length) return 0
+  set({ crates: [...state.crates, ...fresh].sort((a, b) => b.createdAt - a.createdAt) })
+  await Promise.all(fresh.map(putCrate)).catch(() => {})
+  return fresh.length
 }
 
 export function showCrate(id: string): void {

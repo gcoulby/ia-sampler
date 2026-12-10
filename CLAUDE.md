@@ -180,6 +180,12 @@ As built (step 7):
   - JSON: `{ app, kind: 'sample-log', version: 1, exportedAt, samples }`.
   - Touch devices get the share sheet, because download links are unreliable in iOS home-screen apps. Everything else gets a download.
 
+### Backup
+
+- Library has a **Backup** button (`features/backup`). Export writes one JSON file, `{ app, kind: 'backup', version: 1, exportedAt, saved, samples, crates }`, through `saveFile` (the share sheet on touch devices). Waveform peaks are left out; they rebuild.
+- Import merges and never deletes: new saves and crates are added; a sample log entry already present is replaced only by a newer edit of itself (`updatedAt`). Each store has a `merge…` function that waits for its first load.
+- The file is untrusted: `parseBackup` rebuilds every record field by field, drops malformed ones (and says how many), refuses other files and newer versions, and rebuilds thumbnails from the identifier rather than trusting the URL in the file.
+
 ### 6. Download
 
 - Button to download the original file, not the MP3 derivative.
