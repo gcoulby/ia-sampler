@@ -1,13 +1,17 @@
 import { cn } from '@/lib/utils'
 
-/** The Dig mark: a record lifted out of a crate. Source: brand/mark.svg (simplified for small sizes). */
+/**
+ * The small mark, the same drawing as public/favicon.svg: the record alone on amber.
+ * At this size the record over the crate (public/icons/icon.svg) reads as a padlock.
+ */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
-      <circle cx="32" cy="24" r="17" fill="#050505" stroke="#3a3a3a" strokeWidth="1.5" />
-      <circle cx="32" cy="24" r="5" fill="#f4a72a" />
-      <rect x="12" y="33" width="40" height="21" rx="4" fill="#f4a72a" stroke="var(--background)" strokeWidth="2.5" paintOrder="stroke" />
-      <rect x="25.5" y="37.5" width="13" height="4.5" rx="2.25" fill="var(--background)" />
+      <rect width="64" height="64" rx="14" fill="#f4a72a" />
+      <circle cx="32" cy="32" r="25" fill="#050505" />
+      <circle cx="32" cy="32" r="18" fill="none" stroke="#2c2c2c" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="8.5" fill="#f4a72a" />
+      <circle cx="32" cy="32" r="2" fill="#050505" />
     </svg>
   )
 }

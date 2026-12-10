@@ -220,7 +220,7 @@ As built (step 9):
 
 - Name **Dig**, wordmark "Dig." (Geist Bold, capital D, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
-- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand. The favicon is the record alone on amber, because at tab size the record over the crate reads as a padlock.
+- Every place the mark appears uses the same design: a black record, and a dark crate with an amber edge. The app icon puts it on amber, and `brand/mark.svg` (used in `og.png`) leaves the background out. The favicon and the in-app logo (`components/Logo.tsx`) are one small drawing, the record alone on an amber tile, because at small sizes the record over the crate reads as a padlock. Keep them in step by hand: change one, change them all.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
 - After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
 - Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.
