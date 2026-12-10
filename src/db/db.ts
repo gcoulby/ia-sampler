@@ -57,7 +57,7 @@ export async function deleteSaved(key: string): Promise<void> {
   await (await db()).delete('saved', key)
 }
 
-/** Every dig (stored as a crate), newest first. Kept until the user deletes it. */
+/** Every crate, newest first. Kept until the user deletes it. */
 export async function getAllCrates(): Promise<CrateRecord[]> {
   return (await (await db()).getAllFromIndex('crates', 'createdAt')).reverse()
 }

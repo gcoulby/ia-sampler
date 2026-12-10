@@ -13,7 +13,7 @@ interface LibraryState {
 // One module-level store, so every save button and the Library page share it.
 let state: LibraryState = { items: [], loaded: false, error: null }
 const listeners = new Set<() => void>()
-let started = false
+let ready: Promise<void> | null = null
 
 function set(next: Partial<LibraryState>) {
   state = { ...state, ...next }
@@ -24,10 +24,8 @@ function persistFailed() {
   set({ error: 'Saving is unavailable in this browser mode, so your library will not be kept.' })
 }
 
-function start() {
-  if (started) return
-  started = true
-  getAllSaved().then(
+function start(): Promise<void> {
+  ready ??= getAllSaved().then(
     // Merge in case anything was saved before the load finished.
     (stored) => set({ items: sortSaved([...state.items, ...stored.filter((s) => !state.items.some((i) => i.key === s.key))]), loaded: true }),
     () => {
@@ -35,6 +33,7 @@ function start() {
       persistFailed()
     },
   )
+  return ready
 }
 
 function subscribe(listener: () => void) {
@@ -61,6 +60,16 @@ export function save(track: TrackStub, file: string | undefined) {
 export function remove(key: string) {
   set({ items: state.items.filter((i) => i.key !== key) })
   deleteSaved(key).catch(persistFailed)
+}
+
+/** Adds imported saves that are not already in the library. Returns how many were added. */
+export async function mergeSaved(items: SavedItem[]): Promise<number> {
+  await start()
+  const fresh = items.filter((i) => !isSaved(i.key))
+  if (!fresh.length) return 0
+  set({ items: sortSaved([...state.items, ...fresh]) })
+  await Promise.all(fresh.map(putSaved)).catch(persistFailed)
+  return fresh.length
 }
 
 export function setTags(key: string, tags: string[]) {

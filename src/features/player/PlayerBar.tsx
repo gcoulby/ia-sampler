@@ -19,6 +19,28 @@ function Toggle({ on, label, onClick, disabled, children }: { on: boolean; label
   )
 }
 
+/** Native select, so phones get their own picker. Tinted when not at 1x. */
+function SpeedSelect() {
+  const p = usePlayer()
+  return (
+    <select
+      aria-label="Playback speed"
+      value={p.rate}
+      onChange={(e) => p.setRate(Number(e.target.value))}
+      className={cn(
+        'h-10 w-12 cursor-pointer appearance-none rounded bg-transparent text-center text-sm tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary md:h-8',
+        p.rate === 1 ? 'text-muted-foreground' : 'text-primary',
+      )}
+    >
+      {RATES.map((r) => (
+        <option key={r} value={r} className="bg-background text-foreground">
+          {r}x
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /** Circular arrow with the number of seconds inside, as on podcast players. */
 function SkipSeconds({ forward }: { forward?: boolean }) {
   const Icon = forward ? RotateCw : RotateCcw
@@ -57,6 +79,7 @@ export function PlayerBar({ expanded, onToggleExpanded, queueOpen, onToggleQueue
         </button>
         <SaveButton />
         <div className="flex md:hidden">
+          <SpeedSelect />
           <Toggle on={queueOpen} label="Queue" onClick={onToggleQueue}>
             <ListMusic className="size-5" />
           </Toggle>
@@ -100,18 +123,7 @@ export function PlayerBar({ expanded, onToggleExpanded, queueOpen, onToggleQueue
         <Toggle on={p.loop.enabled} label="Loop" onClick={p.toggleLoop} disabled={!loopReady}>
           <Repeat className="size-5" />
         </Toggle>
-        <select
-          aria-label="Playback speed"
-          value={p.rate}
-          onChange={(e) => p.setRate(Number(e.target.value))}
-          className={cn('h-8 cursor-pointer appearance-none rounded bg-transparent px-2 text-center text-sm tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary', p.rate === 1 ? 'text-muted-foreground' : 'text-primary')}
-        >
-          {RATES.map((r) => (
-            <option key={r} value={r} className="bg-background text-foreground">
-              {r}x
-            </option>
-          ))}
-        </select>
+        <SpeedSelect />
         <Toggle on={queueOpen} label="Queue" onClick={onToggleQueue}>
           <ListMusic className="size-5" />
         </Toggle>

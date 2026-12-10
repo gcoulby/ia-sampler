@@ -4,7 +4,7 @@
 
 A Spotify-simple web app for browsing and playing audio and video from the Internet Archive (IA). Built for digging through old vinyl rips, radio and film audio, and quickly auditioning material to sample on an Akai MPC.
 
-Name: **Dig** (renamed from the working name Crate on 2026-12-09, briefly Rummage). The point is to digitise finding a gem in a charity shop record bin. The random-records page is also called **Dig**, and one random set is "a dig". In code a dig is still a **crate**: `features/crate`, `CrateRecord`, `buildCrate` and the `crates` store.
+Name: **Dig** (renamed from the working name Crate on 2026-12-09, briefly Rummage). The point is to digitise finding a gem in a charity shop record bin. The random-records page is also called **Dig**: you dig through a **crate**. One random set of records is a crate, in the UI ("New crate", "Your crates", the Library's Crates tab) and in code (`features/crate`, `CrateRecord`, `buildCrate`, the `crates` store). Never call a crate "a dig".
 
 Stored data keeps its old internal names, which must not change, or existing libraries are orphaned:
 - the IndexedDB database `crate`;
@@ -65,6 +65,11 @@ Verify each of these against live responses before building on them. Do not trus
 - Thumbnail: `https://archive.org/services/img/{identifier}`
 - Collection chips live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. Chips are shortcuts only: the app must keep working across the whole archive ("All").
 - About 40 collections (2026-12-09), each with a `group` (Records, Tapes, Styles, Radio and spoken word, Sounds, Free music; Archive film, TV and adverts, Films and cartoons). Each was checked live: it exists, holds items of its kind, and a random sample of its items had public, playable files. Collections whose samples had no playable files (NASA audio, radio promos, German vinyl) were left out. `album_recordings` (LP Records, ~32k) is the parent of the `vinyl_*` LP collections.
+- More added the same day: Edison, Australian (NFSA) and Bowling Green 78s, Bop Street and Recycled Records, the ARChive of Contemporary Music, Dirty South and Hispanic hip hop tapes, Vaporwave, Airchecks, the Radio Aporee sound map, Universal Newsreels, NASA and Sports.
+- The **Live Music Archive** (`etree`, ~300k concerts) is mediatype `etree`, not `audio` (`mediatypeFor` in `collections.ts`). It is reached only through its own chip, so it does not swamp "All".
+- **Genres** (`src/api/genres.ts`, ~50 audio, 15 video) filter on IA's free-text `subject` field. The LP collections use Discogs-style tags ("funk / soul", "stage & screen"), so each genre is an OR of terms, checked live for counts and top results. Music genres add `AND NOT collection:librivoxaudio`, because LibriVox subjects ("comedy", "march", "house") swamp them. Coverage is uneven: a genre narrows, it never finds everything. Notable: about 2,700 78s are tagged "Library Music" (KPM and others).
+- Home: the collection strip, then a genre strip (featured genres plus More), then Sort (Best match, Most played, Newly added, Oldest, Newest) and Decade selects on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first.
+- Dig: a Genre select beside the decades. It is stored in the crate spec and applies to the crate's collections of its own kind.
 - Chips marked `featured` show in the strips on Home and Dig, followed by a "More" chip that opens `CollectionSheet` with every collection in its groups (one pick on Home, several on Dig). A collection picked from the sheet joins the start of the strip so it stays in view. On Dig the strip takes up picks only when the sheet closes.
 - Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
 - IA's precomputed "Columbia Peaks" (`.afpk`) files are served without CORS and use an undocumented format, so they cannot replace decoding the MP3 for waveforms.
@@ -119,10 +124,12 @@ As built (step 6):
   4. It takes distinct items at random from each page, topping up from leftovers.
 - `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
 - Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. Every one is kept until deleted (no cap; each is a few KB), and the latest reopens on load. Reopening never re-queries IA. `useCrates` is a module-level store shared by the Dig page and the Library.
-- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the dig), and a "Your digs" link.
-- Library has a **Digs** tab (`DigsList.tsx`): every dig, newest first. Tap a dig to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/digs`).
+- While a crate is showing, the choices fold into one line (a summary such as "The Vinyl Box · Funk · 1970s" that opens them, beside a compact New crate button), to leave room for browsing. The intro shows only before the first crate.
+- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the crate), and a "Your crates" link.
+- Library has a **Crates** tab (`CratesList.tsx`): every crate, newest first. Tap a crate to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/crates`; the old `#/library/digs` still works).
 - The route is `#/dig`; the old `#/crate` still works through an alias in `lib/router.ts`.
 - Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
+  - Flipped records stay in the crate: they lean towards you (at most about 40 degrees) and are painted under the front panel, which hides their lower part, so nothing passes through the box. The front panel is wide enough to cover their sides in perspective.
   - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).
   - Controls: drag down or swipe left to flip records towards you; a flick carries on up to 4 records. The wheel and arrow keys also flip. Tap the front record to play it, or tap one peeking out behind to jump there.
   - The stage blocks native image drag, because it cancels the pointer mid-flip. A pointer cancel is never treated as a tap.
@@ -136,7 +143,7 @@ As built (step 6):
 - Play, pause, back 10s, forward 10s.
 - Loop region (set A and B points). This is high value for sample hunting. In the UI they are called **Loop start** and **Loop end**, never A/B. Each has a typed time field (m:ss.mmm, or plain seconds), ±10 ms nudges, and a Set button that marks the playhead. With a loop on, Play always starts from the loop start. The loop only wraps while playing, so you can seek freely while paused.
 - Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Transport: previous track, back 10 s, play, forward 10 s, next track.
-- Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
+- Playback speed control, since pitched-up and pitched-down auditioning is common for sampling. It is in the player bar on every screen (a native select, so phones get their own picker) and as buttons just under the waveform in the full player.
 - Video items: standard video player with the same controls minus waveform.
 - Media Session API wired up for lock screen controls.
 
@@ -173,6 +180,12 @@ As built (step 7):
   - JSON: `{ app, kind: 'sample-log', version: 1, exportedAt, samples }`.
   - Touch devices get the share sheet, because download links are unreliable in iOS home-screen apps. Everything else gets a download.
 
+### Backup
+
+- Library has a **Backup** button (`features/backup`). Export writes one JSON file, `{ app, kind: 'backup', version: 1, exportedAt, saved, samples, crates }`, through `saveFile` (the share sheet on touch devices). Waveform peaks are left out; they rebuild.
+- Import merges and never deletes: new saves and crates are added; a sample log entry already present is replaced only by a newer edit of itself (`updatedAt`). Each store has a `merge…` function that waits for its first load.
+- The file is untrusted: `parseBackup` rebuilds every record field by field, drops malformed ones (and says how many), refuses other files and newer versions, and rebuilds thumbnails from the identifier rather than trusting the URL in the file.
+
 ### 6. Download
 
 - Button to download the original file, not the MP3 derivative.
@@ -192,13 +205,14 @@ As built (step 8):
 
 As built (step 9):
 
-- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is a plain record with an amber label. `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
+- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is the mark (a record lifted out of a crate) on an amber background, so it stands out on a dark home screen; `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
 - Vite `base: './'`, so the build runs from any folder, such as a GitHub Pages project path.
 - `public/sw.js` is hand-written (no plugin). It is registered only in production builds and needs HTTPS or localhost, so it does nothing over the LAN dev server.
   - Pages are network first, falling back to the cached shell, so the app opens offline and updates arrive on the next load.
   - Hashed assets are cache first (newest 80 kept).
   - Everything on archive.org is left alone (range requests, huge files, and opaque thumbnails that eat quota).
   - Bump the cache names to force a clean cache.
+- Height: in an iOS home-screen app with the translucent status bar, `height: 100%` stops short of the bottom by the status bar's height. `index.css` uses `100vh` under `display-mode: standalone`.
 - Media Session (`features/player/useMediaSession.ts`): title, artist, album and artwork; play, pause, previous and next track, and seek-to; position state; and the tab title. On a record with several files the file is the title and the record is the album. Skip ±10 s handlers are deliberately left out, because iOS would show them in place of previous and next.
 - Desktop keys (`useShortcuts.ts`), only when nothing is focused and no dialog is open: Space plays or pauses, the left and right arrows skip 10 s, Shift with an arrow changes track, and L toggles the loop.
 
@@ -206,7 +220,7 @@ As built (step 9):
 
 - Name **Dig**, wordmark "Dig." (Geist Bold, capital D, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
-- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
+- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand. The favicon is the record alone on amber, because at tab size the record over the crate reads as a padlock.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
 - After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
 - Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.

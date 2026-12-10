@@ -3,8 +3,8 @@
 // - Built assets (hashed names, never change): cache first.
 // - Internet Archive: never touched. Audio uses range requests and can be hundreds of MB,
 //   and thumbnails are opaque responses that cost a lot of quota.
-const SHELL = 'dig-shell-v4'
-const ASSETS = 'dig-assets-v4'
+const SHELL = 'dig-shell-v5'
+const ASSETS = 'dig-assets-v5'
 const MAX_ASSETS = 80
 
 self.addEventListener('install', (event) => {

@@ -151,6 +151,23 @@ describe('URL helpers', () => {
     expect(searchUrl({ text: 'jazz', kind: 'audio' })).not.toContain('sort')
   })
 
+  it('adds a genre, keeping LibriVox out of music genres only', () => {
+    expect(buildSearchQuery({ text: '', kind: 'audio', genre: 'funk' })).toBe('mediatype:audio AND (subject:(funk) AND NOT collection:librivoxaudio)')
+    expect(buildSearchQuery({ text: '', kind: 'audio', genre: 'sfx' })).not.toContain('librivox')
+    expect(buildSearchQuery({ text: '', kind: 'audio', genre: 'no-such-genre' })).toBe('mediatype:audio')
+  })
+
+  it('searches the Live Music Archive as mediatype etree', () => {
+    expect(buildSearchQuery({ text: '', kind: 'audio', collection: 'etree' })).toBe('mediatype:etree AND collection:etree')
+  })
+
+  it('sorts by year without the items that have none', () => {
+    expect(buildSearchQuery({ text: '', kind: 'audio', sort: 'oldest' })).toBe('mediatype:audio AND year:[1 TO 3000]')
+    expect(buildSearchQuery({ text: '', kind: 'audio', sort: 'oldest', years: [1950, 1959] })).toBe('mediatype:audio AND year:[1950 TO 1959]')
+    expect(searchUrl({ text: 'jazz', kind: 'audio', sort: 'oldest' })).toContain('sort%5B%5D=year+asc')
+    expect(searchUrl({ text: 'jazz', kind: 'audio', sort: 'added' })).toContain('sort%5B%5D=addeddate+desc')
+  })
+
   it('encodes awkward filenames', () => {
     expect(fileUrl('id', 'I Wonder How I`m Asleep - (Remaster) .mp3')).toBe(
       'https://archive.org/download/id/I%20Wonder%20How%20I%60m%20Asleep%20-%20(Remaster)%20.mp3',

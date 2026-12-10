@@ -7,11 +7,16 @@ export const DEFAULT_CRATE_SIZE = 16
 /** advancedsearch refuses to page past this many results. */
 export const PAGE_WINDOW = 10_000
 
+/** Decades offered as filters, by first year. */
+export const DECADES = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
+
 export interface CrateSpec {
   collections: string[]
   /** First year of a decade, such as 1970, or null for any year. */
   decade: number | null
   size: number
+  /** A genre id; it applies to the collections of its own kind. Missing on crates from before genres. */
+  genre?: string
 }
 
 /** mulberry32: small, fast and good enough for shuffling records. Returns values in [0, 1). */

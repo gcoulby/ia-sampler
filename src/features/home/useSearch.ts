@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEEP_PAGING_LIMIT, search, type MediaKind, type SearchItem } from '@/api/ia'
+import { DEEP_PAGING_LIMIT, search, type SearchItem, type SearchParams } from '@/api/ia'
 
 const ROWS = 50
 
@@ -15,8 +15,11 @@ interface SearchState {
 const fresh = (key: string): SearchState => ({ key, items: [], total: 0, page: 0, loading: true, error: null })
 
 /** Paged IA search. Results reset when the query changes; loadMore fetches the next page. */
-export function useSearch(text: string, kind: MediaKind, collection: string | undefined) {
-  const key = `${kind}|${collection ?? ''}|${text}`
+export type SearchFilters = Pick<SearchParams, 'text' | 'kind' | 'collection' | 'genre' | 'years' | 'sort'>
+
+export function useSearch(filters: SearchFilters) {
+  const { text, kind, collection, genre, years, sort } = filters
+  const key = JSON.stringify([kind, collection, genre, years, sort, text])
   const [stored, setStored] = useState<SearchState>(() => fresh(key))
   // State left over from a previous query is never shown.
   const state = stored.key === key ? stored : fresh(key)
@@ -26,7 +29,7 @@ export function useSearch(text: string, kind: MediaKind, collection: string | un
   const fetchPage = useCallback(
     (page: number, signal?: AbortSignal) => {
       busy.current = true
-      search({ text, kind, collection, page, rows: ROWS }, signal)
+      search({ text, kind, collection, genre, years, sort, page, rows: ROWS }, signal)
         .then((res) => {
           if (keyRef.current !== key) return
           setStored((s) => {
@@ -45,7 +48,7 @@ export function useSearch(text: string, kind: MediaKind, collection: string | un
           if (keyRef.current === key) busy.current = false
         })
     },
-    [key, text, kind, collection],
+    [key, text, kind, collection, genre, years, sort],
   )
 
   useEffect(() => {

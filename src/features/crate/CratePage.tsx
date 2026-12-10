@@ -1,10 +1,11 @@
-import { Box, ChevronRight, Dices, GalleryHorizontal, Play } from 'lucide-react'
+import { Box, ChevronDown, ChevronRight, Dices, GalleryHorizontal, Play, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { collections, stripCollections } from '@/api/collections'
+import { genres } from '@/api/genres'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 import { Chip } from '@/components/Chip'
-import { CollectionSheet, MoreChip } from '@/components/CollectionSheet'
+import { MoreChip, PickerSheet, SelectChip } from '@/components/PickerSheet'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { hrefFor } from '@/lib/router'
@@ -12,10 +13,11 @@ import { cn } from '@/lib/utils'
 import { buildCrate } from './buildCrate'
 import { CrateRifle } from './CrateRifle'
 import { describe } from './describe'
-import { DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
+import { DECADES, DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
 import { addCrate, useCrates } from './useCrates'
 
-const DECADES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
+// Genres apply to audio collections; video ones in the same crate ignore them.
+const GENRE_OPTIONS = [['any', 'Any genre'] as const, ...genres.filter((g) => g.kind === 'audio').map((g) => [g.id, g.label] as const)]
 const OPTIONS_KEY = 'crate:options'
 const VIEW_KEY = 'crate:view'
 
@@ -32,6 +34,7 @@ function loadOptions(): CrateSpec {
     return {
       collections: cols.length ? cols : fallback.collections,
       decade: typeof o.decade === 'number' && DECADES.includes(o.decade) ? o.decade : null,
+      genre: typeof o.genre === 'string' && genres.some((g) => g.id === o.genre) ? o.genre : undefined,
       size: DEFAULT_CRATE_SIZE,
     }
   } catch {
@@ -81,7 +84,7 @@ export function CratePage() {
   const strip = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
 
-  // A different dig (a new one, or one opened from the Library) starts at its first record.
+  // A different crate (a new one, or one opened from the Library) starts at its first record.
   const [shownId, setShownId] = useState(crate?.id)
   if (crate?.id !== shownId) {
     setShownId(crate?.id)
@@ -114,6 +117,10 @@ export function CratePage() {
     updateOptions({ ...options, collections: has ? options.collections.filter((c) => c !== id) : [...options.collections, id] })
   }
 
+  // The choices fold away while a crate is showing; the summary line opens them again.
+  const [panelOpen, setPanelOpen] = useState(false)
+  const compact = !!crate && !panelOpen
+
   const generate = async () => {
     pending.current?.abort()
     const ctrl = new AbortController()
@@ -128,6 +135,7 @@ export function CratePage() {
         return
       }
       addCrate(c)
+      setPanelOpen(false)
     } catch (err) {
       if (ctrl.signal.aborted) return
       setError(err instanceof Error ? err.message : 'Could not dig anything up. Try again.')
@@ -146,11 +154,26 @@ export function CratePage() {
 
   const play = (index: number) => crate && player.open(crate.items, index)
 
+  const newCrateButton = (
+    <button
+      type="button"
+      onClick={generate}
+      disabled={loading}
+      className={cn(
+        'flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-60',
+        compact ? 'h-10 px-4 text-sm' : 'h-12 w-full md:w-auto md:px-8',
+      )}
+    >
+      <Dices className={cn('size-5', loading && 'animate-spin')} />
+      {loading ? 'Digging…' : 'New crate'}
+    </button>
+  )
+
   return (
     <div className="pb-6">
       <div className="flex items-center justify-between px-4 pt-4">
         <h1 className="text-2xl font-bold">Dig</h1>
-        <div role="radiogroup" aria-label="Dig view" className="flex rounded-full bg-card p-1">
+        <div role="radiogroup" aria-label="Crate view" className="flex rounded-full bg-card p-1">
           {(
             [
               ['strip', 'Cards', GalleryHorizontal],
@@ -176,58 +199,77 @@ export function CratePage() {
           ))}
         </div>
       </div>
-      <p className="mt-1 max-w-prose px-4 text-sm text-muted-foreground">
-        The charity shop bin, online. Each dig pulls {DEFAULT_CRATE_SIZE} records at random from the collections you pick, so you hear things you would never think to search for. Flip
-        through, play anything that catches your ear, and save the gems. Every dig is kept in your Library.
-      </p>
-
-      <div ref={chipStrip} className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-        {chips.map((c) => (
-          <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
-            {c.label}
-          </Chip>
-        ))}
-        <MoreChip onClick={() => setPicking(true)} count={collections.length - chips.length} />
-      </div>
-      {picking && (
-        <CollectionSheet
-          list={collections}
-          isOn={(id) => options.collections.includes(id)}
-          onPick={toggleCollection}
-          onClose={closePicker}
-          footer={
-            <button type="button" onClick={closePicker} className="mt-5 h-11 w-full rounded-full bg-foreground font-semibold text-background">
-              Done · {options.collections.length} selected
-            </button>
-          }
-        />
+      {!crate && (
+        <p className="mt-1 max-w-prose px-4 text-sm text-muted-foreground">
+          The charity shop bin, online. Each crate holds {DEFAULT_CRATE_SIZE} records pulled at random from the collections you pick, so you hear things you would never think to search for. Flip
+          through, play anything that catches your ear, and save the gems. Every crate is kept in your Library.
+        </p>
       )}
-      <div className="mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-        <Chip on={options.decade === null} onClick={() => updateOptions({ ...options, decade: null })}>
-          Any year
-        </Chip>
-        {DECADES.map((d) => (
-          <Chip key={d} on={options.decade === d} onClick={() => updateOptions({ ...options, decade: options.decade === d ? null : d })}>
-            {d}s
-          </Chip>
-        ))}
-      </div>
-
-      <div className="mt-4 px-4">
-        <button
-          type="button"
-          onClick={generate}
-          disabled={loading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-60 md:w-auto md:px-8"
-        >
-          <Dices className={cn('size-5', loading && 'animate-spin')} />
-          {loading ? 'Digging…' : 'New dig'}
-        </button>
-        {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-      </div>
+      {/* Once a crate is showing, the choices fold into one line to leave room for browsing it. */}
+      {crate && (
+        <div className="mt-3 flex items-center gap-2 px-4">
+          <button
+            type="button"
+            onClick={() => setPanelOpen((o) => !o)}
+            aria-expanded={panelOpen}
+            className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-card pr-3 pl-4 text-left text-sm"
+          >
+            <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate">{describe(options)}</span>
+            <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', panelOpen && 'rotate-180')} />
+          </button>
+          {compact && newCrateButton}
+        </div>
+      )}
+      {(!crate || panelOpen) && (
+        <>
+          <div ref={chipStrip} className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+            {chips.map((c) => (
+              <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
+                {c.label}
+              </Chip>
+            ))}
+            <MoreChip onClick={() => setPicking(true)} count={collections.length - chips.length} />
+          </div>
+          {picking && (
+            <PickerSheet
+              title="Collections"
+              list={collections}
+              isOn={(id) => options.collections.includes(id)}
+              onPick={toggleCollection}
+              onClose={closePicker}
+              footer={
+                <button type="button" onClick={closePicker} className="mt-5 h-11 w-full rounded-full bg-foreground font-semibold text-background">
+                  Done · {options.collections.length} selected
+                </button>
+              }
+            />
+          )}
+          <div className="mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+            <SelectChip
+              label="Genre"
+              value={options.genre ?? 'any'}
+              options={GENRE_OPTIONS}
+              onChange={(g) => updateOptions({ ...options, genre: g === 'any' ? undefined : g })}
+              active={!!options.genre}
+            />
+            <span className="w-px shrink-0 bg-border" />
+            <Chip on={options.decade === null} onClick={() => updateOptions({ ...options, decade: null })}>
+              Any year
+            </Chip>
+            {DECADES.map((d) => (
+              <Chip key={d} on={options.decade === d} onClick={() => updateOptions({ ...options, decade: options.decade === d ? null : d })}>
+                {d}s
+              </Chip>
+            ))}
+          </div>
+          {!compact && <div className="mt-4 px-4">{newCrateButton}</div>}
+        </>
+      )}
+      {error && <p className="mt-2 px-4 text-sm text-destructive">{error}</p>}
 
       {!loading && !crate && !error && (
-        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New dig.</p>
+        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New crate.</p>
       )}
 
       {(loading || crate) && (
@@ -271,9 +313,9 @@ export function CratePage() {
       )}
 
       {crates.length > 1 && (
-        <a href={hrefFor('library', 'digs')} className="mx-4 mt-6 flex items-center justify-between rounded-lg bg-card px-4 py-3 text-sm hover:bg-muted">
+        <a href={hrefFor('library', 'crates')} className="mx-4 mt-6 flex items-center justify-between rounded-lg bg-card px-4 py-3 text-sm hover:bg-muted">
           <span>
-            Your digs <span className="text-muted-foreground">· {crates.length}</span>
+            Your crates <span className="text-muted-foreground">· {crates.length}</span>
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </a>

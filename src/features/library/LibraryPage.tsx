@@ -1,4 +1,4 @@
-import { Ellipsis, Search, Trash2 } from 'lucide-react'
+import { ArrowDownUp, Ellipsis, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayer } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
@@ -8,7 +8,8 @@ import { displayName, metaLine } from '@/features/player/names'
 import { allTags, filterSaved, savedKey, stubFromSaved, type SavedItem } from './saved'
 import { TagEditor } from './TagEditor'
 import { remove, setTags, useLibrary } from './useLibrary'
-import { DigsList } from '@/features/crate/DigsList'
+import { BackupSheet } from '@/features/backup/BackupSheet'
+import { CratesList } from '@/features/crate/CratesList'
 import { SampledList } from '@/features/samplelog/SampledList'
 import { hrefFor, useSubRoute } from '@/lib/router'
 
@@ -116,18 +117,31 @@ function SavedList() {
 const tabs = [
   ['saved', 'Saved'],
   ['sampled', 'Sampled'],
-  ['digs', 'Digs'],
+  ['crates', 'Crates'],
 ] as const
 type Tab = (typeof tabs)[number][0]
 
 export function LibraryPage() {
-  // The tab lives in the address (#/library/digs), so other pages can link to it.
+  // The tab lives in the address (#/library/crates), so other pages can link to it.
   const sub = useSubRoute()
-  const tab: Tab = tabs.find(([t]) => t === sub)?.[0] ?? 'saved'
+  // #/library/digs was the old name of the Crates tab.
+  const [backingUp, setBackingUp] = useState(false)
+  const tab: Tab = tabs.find(([t]) => t === (sub === 'digs' ? 'crates' : sub))?.[0] ?? 'saved'
   return (
     <div className="pb-4">
       <div className="px-4 pt-4">
-        <h1 className="text-2xl font-bold">Library</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Library</h1>
+          <button
+            type="button"
+            onClick={() => setBackingUp(true)}
+            className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:bg-card hover:text-foreground"
+          >
+            <ArrowDownUp className="size-4" />
+            Backup
+          </button>
+        </div>
+        {backingUp && <BackupSheet onClose={() => setBackingUp(false)} />}
         <div role="tablist" aria-label="Library" className="mt-3 flex gap-2">
           {tabs.map(([t, label]) => (
             <button
@@ -143,7 +157,7 @@ export function LibraryPage() {
           ))}
         </div>
       </div>
-      {tab === 'saved' ? <SavedList /> : tab === 'sampled' ? <SampledList /> : <DigsList />}
+      {tab === 'saved' ? <SavedList /> : tab === 'sampled' ? <SampledList /> : <CratesList />}
     </div>
   )
 }

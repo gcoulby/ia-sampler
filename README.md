@@ -35,14 +35,14 @@ There is no account and no server. Everything runs in your browser and talks str
 <p align="center">
   <img src="docs/screenshots/phone-search.png" alt="Search results on a phone, with artwork, title, artist and year" width="32%">
   &nbsp;
-  <img src="docs/screenshots/phone-crate.png" alt="A random dig on a phone, shown as a 3D record bin to flip through" width="32%">
+  <img src="docs/screenshots/phone-crate.png" alt="A random crate on a phone, shown as a 3D record bin to flip through" width="32%">
 </p>
 
 ## What it does
 
 **Search and browse.** One search box, audio or video, and shortcuts to good collections. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and others are one tap away. "All" searches the whole archive. Tap a result and it plays.
 
-**Random digs.** "New dig" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every dig is kept in Library, then Digs, until you delete it, so you can go back to one.
+**Random crates.** On the Dig page, "New crate" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every crate is kept in Library, then Crates, until you delete it, so you can go back to one.
 
 **Audition like a sampler.**
 - **Waveform.** Tap or drag on it to seek.
@@ -50,7 +50,7 @@ There is no account and no server. Everything runs in your browser and talks str
 - **Speed.** 0.5x to 2x, with the pitch following the speed.
 - **Moving around.** Next and previous step through a record's tracks, then on to the next record.
 
-**Library.** Save a single track or a whole record with one tap. Add tags and filter by them. Your past digs are here too.
+**Library.** Save a single track or a whole record with one tap. Add tags and filter by them. Your past crates are here too.
 
 **Sample log.** Log a sample with:
 - the date;
@@ -71,7 +71,7 @@ Tap an entry to reopen the track already looping that section. You can export th
 
 ## Your data
 
-Saves, digs, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Export the sample log from Library, then Sampled, if you want a copy.
+Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Use **Backup** in the Library to export everything (saves, sample log and crates) to one file, and import it on another device or after clearing your browser. Importing adds to what is there and never deletes anything.
 
 Dig makes requests only to archive.org. It has no analytics and no tracking.
 
@@ -124,7 +124,7 @@ All requests to archive.org go through `src/api`. [`CLAUDE.md`](CLAUDE.md) holds
 - CORS behaviour per host;
 - the 10,000-result paging limit;
 - `.mp4` files served without CORS;
-- why digs use a seeded random generator rather than IA's random sort.
+- why crates use a seeded random generator rather than IA's random sort.
 
 ### Deploying
 
@@ -134,7 +134,7 @@ The build uses relative paths, so it works from any folder. The social-preview t
 
 ## Identity
 
-- **Name:** Dig, written as the wordmark **Dig.**: Geist Bold with tight tracking and an amber full stop. It was called Crate while it was being built. The random-records page is also called Dig.
+- **Name:** Dig, written as the wordmark **Dig.**: Geist Bold with tight tracking and an amber full stop. It was called Crate while it was being built. The random-records page is also called Dig: you dig through a crate.
 - **Mark:** a record lifted out of a crate, the same picture as the 3D record bin on the Dig page.
 
 | | Colour | Use |

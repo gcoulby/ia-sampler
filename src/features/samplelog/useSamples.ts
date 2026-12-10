@@ -12,7 +12,7 @@ interface SamplesState {
 // Module-level store, shared by the player and the Library page.
 let state: SamplesState = { entries: [], loaded: false, error: null }
 const listeners = new Set<() => void>()
-let started = false
+let ready: Promise<void> | null = null
 
 function set(next: Partial<SamplesState>) {
   state = { ...state, ...next }
@@ -23,16 +23,15 @@ function persistFailed() {
   set({ error: 'Storage is unavailable in this browser mode, so the sample log will not be kept.' })
 }
 
-function start() {
-  if (started) return
-  started = true
-  getAllSamples().then(
+function start(): Promise<void> {
+  ready ??= getAllSamples().then(
     (stored) => set({ entries: sortSamples([...state.entries, ...stored.filter((s) => !state.entries.some((e) => e.id === s.id))]), loaded: true }),
     () => {
       set({ loaded: true })
       persistFailed()
     },
   )
+  return ready
 }
 
 function subscribe(listener: () => void) {
@@ -48,6 +47,21 @@ export function useSamples(): SamplesState {
 /** randomUUID only exists in secure contexts, and the phone may reach the dev server over plain http. */
 function newId(): string {
   return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/** Adds imported entries; one already here is replaced only by a newer edit of itself. Returns how many changed. */
+export async function mergeSamples(entries: SampleEntry[]): Promise<number> {
+  await start()
+  const byId = new Map(state.entries.map((e) => [e.id, e]))
+  const changed = entries.filter((e) => {
+    const have = byId.get(e.id)
+    return !have || e.updatedAt > have.updatedAt
+  })
+  if (!changed.length) return 0
+  for (const e of changed) byId.set(e.id, e)
+  set({ entries: sortSamples([...byId.values()]) })
+  await Promise.all(changed.map(putSample)).catch(persistFailed)
+  return changed.length
 }
 
 export function addSample(track: TrackStub, file: string | undefined, draft: SampleDraft): SampleEntry {

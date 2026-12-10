@@ -1,9 +1,11 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { collections, stripCollections } from '@/api/collections'
-import type { MediaKind } from '@/api/ia'
+import { genres } from '@/api/genres'
+import type { MediaKind, SortOrder } from '@/api/ia'
 import { usePlayer } from '@/audio/player-context'
-import { CollectionSheet, MoreChip } from '@/components/CollectionSheet'
+import { MoreChip, PickerSheet, SelectChip } from '@/components/PickerSheet'
+import { DECADES, decadeYears } from '@/features/crate/seed'
 import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { stubFromSearch } from '@/features/player/load'
@@ -14,16 +16,42 @@ import { useSearch } from './useSearch'
 
 const chip = 'h-8 shrink-0 rounded-full px-3 text-sm whitespace-nowrap'
 
+type Sort = Exclude<SortOrder, 'identifier'>
+const SORT_OPTIONS = [
+  ['best', 'Best match'],
+  ['popular', 'Most played'],
+  ['added', 'Newly added'],
+  ['oldest', 'Oldest'],
+  ['newest', 'Newest'],
+] as const satisfies readonly (readonly [Sort, string])[]
+/** After a pick from a sheet, scroll the strip so the chosen chip is in view. */
+function showPicked(strip: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    const on = strip?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!strip || !on) return
+    strip.scrollTo({ left: on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' })
+  })
+}
+
+const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `${d}s`] as const)] as const
+
 export function HomePage() {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<MediaKind>('audio')
   const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
-  const [picking, setPicking] = useState(false)
+  const [genre, setGenre] = useState<string | undefined>()
+  const [decade, setDecade] = useState('any')
+  const [sort, setSort] = useState<Sort>('best')
+  const [picking, setPicking] = useState<'collections' | 'genres' | null>(null)
   const chipStrip = useRef<HTMLDivElement>(null)
+  const genreStrip = useRef<HTMLDivElement>(null)
   const ofKind = collections.filter((c) => c.kind === kind)
   const strip = stripCollections(ofKind, collection ? [collection] : [])
+  const genresOfKind = genres.filter((g) => g.kind === kind)
+  const genreChips = stripCollections(genresOfKind, genre ? [genre] : [])
   const query = useDebounced(text.trim(), 400)
-  const results = useSearch(query, kind, collection)
+  const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
+  const results = useSearch({ text: query, kind, collection, genre, years, sort })
   const stubs = useMemo(() => results.items.map((i) => stubFromSearch(i, kind)), [results.items, kind])
   const player = usePlayer()
   const sentinel = useRef<HTMLDivElement>(null)
@@ -41,23 +69,37 @@ export function HomePage() {
     if (k === kind) return
     setKind(k)
     setCollection(collections.find((c) => c.kind === k)?.id)
+    setGenre(undefined)
   }
 
   const showSkeleton = results.loading && results.items.length === 0
 
   return (
     <div className="pb-4">
-      {picking && (
-        <CollectionSheet
+      {picking === 'collections' && (
+        <PickerSheet
+          title="Collections"
           list={ofKind}
           isOn={(id) => id === collection}
           onPick={(id) => {
             setCollection(id)
-            setPicking(false)
-            // A pick from the sheet joins the start of the strip: bring it into view.
-            chipStrip.current?.scrollTo({ left: 0 })
+            setPicking(null)
+            showPicked(chipStrip.current)
           }}
-          onClose={() => setPicking(false)}
+          onClose={() => setPicking(null)}
+        />
+      )}
+      {picking === 'genres' && (
+        <PickerSheet
+          title="Genres"
+          list={genresOfKind}
+          isOn={(id) => id === genre}
+          onPick={(id) => {
+            setGenre(id === genre ? undefined : id)
+            setPicking(null)
+            showPicked(genreStrip.current)
+          }}
+          onClose={() => setPicking(null)}
         />
       )}
       <div className="sticky top-0 z-10 space-y-3 bg-background px-4 pt-4 pb-3">
@@ -78,7 +120,7 @@ export function HomePage() {
           )}
         </label>
 
-        <div ref={chipStrip} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div ref={chipStrip} className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
           {(['audio', 'movies'] as const).map((k) => (
             <button
               key={k}
@@ -98,18 +140,39 @@ export function HomePage() {
               key={c.id}
               type="button"
               onClick={() => setCollection(c.id)}
+              aria-pressed={collection === c.id}
               className={cn(chip, collection === c.id ? 'bg-foreground text-background' : 'bg-card')}
             >
               {c.label}
             </button>
           ))}
-          <MoreChip onClick={() => setPicking(true)} count={ofKind.length - strip.length} />
+          <MoreChip onClick={() => setPicking('collections')} count={ofKind.length - strip.length} />
+        </div>
+
+        <div ref={genreStrip} className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+          <button type="button" onClick={() => setGenre(undefined)} className={cn(chip, !genre ? 'bg-foreground text-background' : 'bg-card')}>
+            Any genre
+          </button>
+          {genreChips.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setGenre(g.id === genre ? undefined : g.id)}
+              aria-pressed={genre === g.id}
+              className={cn(chip, genre === g.id ? 'bg-foreground text-background' : 'bg-card')}
+            >
+              {g.label}
+            </button>
+          ))}
+          <MoreChip onClick={() => setPicking('genres')} count={genresOfKind.length - genreChips.length} />
         </div>
       </div>
 
-      {!showSkeleton && results.items.length > 0 && (
-        <p className="px-4 pb-1 text-xs text-muted-foreground">{results.total.toLocaleString('en-GB')} results</p>
-      )}
+      <div className="flex items-center gap-2 px-4 pb-1">
+        <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')} results`}</p>
+        <SelectChip label="Sort" value={sort} options={SORT_OPTIONS} onChange={setSort} active={sort !== 'best'} />
+        <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />
+      </div>
 
       <ul>
         {stubs.map((stub, index) => (
