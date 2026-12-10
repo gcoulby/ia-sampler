@@ -81,7 +81,7 @@ export function CratePage() {
   const strip = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
 
-  // A different dig (a new one, or one opened from the Library) starts at its first record.
+  // A different crate (a new one, or one opened from the Library) starts at its first record.
   const [shownId, setShownId] = useState(crate?.id)
   if (crate?.id !== shownId) {
     setShownId(crate?.id)
@@ -150,7 +150,7 @@ export function CratePage() {
     <div className="pb-6">
       <div className="flex items-center justify-between px-4 pt-4">
         <h1 className="text-2xl font-bold">Dig</h1>
-        <div role="radiogroup" aria-label="Dig view" className="flex rounded-full bg-card p-1">
+        <div role="radiogroup" aria-label="Crate view" className="flex rounded-full bg-card p-1">
           {(
             [
               ['strip', 'Cards', GalleryHorizontal],
@@ -177,8 +177,8 @@ export function CratePage() {
         </div>
       </div>
       <p className="mt-1 max-w-prose px-4 text-sm text-muted-foreground">
-        The charity shop bin, online. Each dig pulls {DEFAULT_CRATE_SIZE} records at random from the collections you pick, so you hear things you would never think to search for. Flip
-        through, play anything that catches your ear, and save the gems. Every dig is kept in your Library.
+        The charity shop bin, online. Each crate holds {DEFAULT_CRATE_SIZE} records pulled at random from the collections you pick, so you hear things you would never think to search for. Flip
+        through, play anything that catches your ear, and save the gems. Every crate is kept in your Library.
       </p>
 
       <div ref={chipStrip} className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -221,13 +221,13 @@ export function CratePage() {
           className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-60 md:w-auto md:px-8"
         >
           <Dices className={cn('size-5', loading && 'animate-spin')} />
-          {loading ? 'Digging…' : 'New dig'}
+          {loading ? 'Digging…' : 'New crate'}
         </button>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </div>
 
       {!loading && !crate && !error && (
-        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New dig.</p>
+        <p className="mt-6 px-4 text-sm text-muted-foreground">Choose where to dig and, if you like, a decade. Then tap New crate.</p>
       )}
 
       {(loading || crate) && (
@@ -271,9 +271,9 @@ export function CratePage() {
       )}
 
       {crates.length > 1 && (
-        <a href={hrefFor('library', 'digs')} className="mx-4 mt-6 flex items-center justify-between rounded-lg bg-card px-4 py-3 text-sm hover:bg-muted">
+        <a href={hrefFor('library', 'crates')} className="mx-4 mt-6 flex items-center justify-between rounded-lg bg-card px-4 py-3 text-sm hover:bg-muted">
           <span>
-            Your digs <span className="text-muted-foreground">· {crates.length}</span>
+            Your crates <span className="text-muted-foreground">· {crates.length}</span>
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </a>

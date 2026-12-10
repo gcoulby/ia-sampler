@@ -4,7 +4,7 @@
 
 A Spotify-simple web app for browsing and playing audio and video from the Internet Archive (IA). Built for digging through old vinyl rips, radio and film audio, and quickly auditioning material to sample on an Akai MPC.
 
-Name: **Dig** (renamed from the working name Crate on 2026-12-09, briefly Rummage). The point is to digitise finding a gem in a charity shop record bin. The random-records page is also called **Dig**, and one random set is "a dig". In code a dig is still a **crate**: `features/crate`, `CrateRecord`, `buildCrate` and the `crates` store.
+Name: **Dig** (renamed from the working name Crate on 2026-12-09, briefly Rummage). The point is to digitise finding a gem in a charity shop record bin. The random-records page is also called **Dig**: you dig through a **crate**. One random set of records is a crate, in the UI ("New crate", "Your crates", the Library's Crates tab) and in code (`features/crate`, `CrateRecord`, `buildCrate`, the `crates` store). Never call a crate "a dig".
 
 Stored data keeps its old internal names, which must not change, or existing libraries are orphaned:
 - the IndexedDB database `crate`;
@@ -119,8 +119,8 @@ As built (step 6):
   4. It takes distinct items at random from each page, topping up from leftovers.
 - `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
 - Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. Every one is kept until deleted (no cap; each is a few KB), and the latest reopens on load. Reopening never re-queries IA. `useCrates` is a module-level store shared by the Dig page and the Library.
-- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the dig), and a "Your digs" link.
-- Library has a **Digs** tab (`DigsList.tsx`): every dig, newest first. Tap a dig to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/digs`).
+- UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the crate), and a "Your crates" link.
+- Library has a **Crates** tab (`CratesList.tsx`): every crate, newest first. Tap a crate to reopen it on the Dig page; "..." offers Play all and Delete. The tab is in the address (`#/library/crates`; the old `#/library/digs` still works).
 - The route is `#/dig`; the old `#/crate` still works through an alias in `lib/router.ts`.
 - Two views, toggled at the top right and remembered: **Cards** (the snap strip) and **Rifle through** (`CrateRifle.tsx`), a 3D record bin.
   - Each sleeve pivots on its bottom edge. Its pose is a function of its distance from the current position (`sleeveStyle`). The stage has CSS `perspective`, and paint order comes from z-index (no `preserve-3d`, which sorts unreliably on Safari).

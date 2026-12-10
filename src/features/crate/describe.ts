@@ -8,4 +8,4 @@ export function describe(spec: CrateSpec) {
   return [cols, spec.decade ? `${spec.decade}s` : null].filter(Boolean).join(' · ')
 }
 
-export const digDate = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+export const crateDate = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })

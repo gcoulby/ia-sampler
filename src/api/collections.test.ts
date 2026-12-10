@@ -22,7 +22,7 @@ group('collections', () => {
     expect(groups.flatMap((g) => g.items)).toHaveLength(collections.length)
   })
 
-  it('describes a dig, shortening long lists', () => {
+  it('describes a crate, shortening long lists', () => {
     expect(describe({ collections: ['the-vinyl-box', '78rpm'], decade: 1970, size: 16 })).toBe('The Vinyl Box, 78 RPM · 1970s')
     expect(describe({ collections: ['the-vinyl-box', '78rpm', 'netlabels', 'jamendo-albums'], decade: null, size: 16 })).toBe('The Vinyl Box, 78 RPM and 2 more')
   })

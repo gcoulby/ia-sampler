@@ -8,7 +8,7 @@ import { displayName, metaLine } from '@/features/player/names'
 import { allTags, filterSaved, savedKey, stubFromSaved, type SavedItem } from './saved'
 import { TagEditor } from './TagEditor'
 import { remove, setTags, useLibrary } from './useLibrary'
-import { DigsList } from '@/features/crate/DigsList'
+import { CratesList } from '@/features/crate/CratesList'
 import { SampledList } from '@/features/samplelog/SampledList'
 import { hrefFor, useSubRoute } from '@/lib/router'
 
@@ -116,14 +116,15 @@ function SavedList() {
 const tabs = [
   ['saved', 'Saved'],
   ['sampled', 'Sampled'],
-  ['digs', 'Digs'],
+  ['crates', 'Crates'],
 ] as const
 type Tab = (typeof tabs)[number][0]
 
 export function LibraryPage() {
-  // The tab lives in the address (#/library/digs), so other pages can link to it.
+  // The tab lives in the address (#/library/crates), so other pages can link to it.
   const sub = useSubRoute()
-  const tab: Tab = tabs.find(([t]) => t === sub)?.[0] ?? 'saved'
+  // #/library/digs was the old name of the Crates tab.
+  const tab: Tab = tabs.find(([t]) => t === (sub === 'digs' ? 'crates' : sub))?.[0] ?? 'saved'
   return (
     <div className="pb-4">
       <div className="px-4 pt-4">
@@ -143,7 +144,7 @@ export function LibraryPage() {
           ))}
         </div>
       </div>
-      {tab === 'saved' ? <SavedList /> : tab === 'sampled' ? <SampledList /> : <DigsList />}
+      {tab === 'saved' ? <SavedList /> : tab === 'sampled' ? <SampledList /> : <CratesList />}
     </div>
   )
 }

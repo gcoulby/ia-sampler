@@ -4,24 +4,24 @@ import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 import { hrefFor } from '@/lib/router'
 import { cn } from '@/lib/utils'
-import { describe, digDate } from './describe'
+import { crateDate, describe } from './describe'
 import { removeCrate, showCrate, useCrates } from './useCrates'
 
-/** "Clutch, BT, Mae West and 13 more", so digs from the same collection can be told apart. */
+/** "Clutch, BT, Mae West and 13 more", so crates from the same collection can be told apart. */
 function teaser(items: TrackStub[]): string {
   const names = [...new Set(items.map((i) => i.creator ?? i.title))].slice(0, 3)
   const rest = items.length - names.length
   return rest > 0 ? `${names.join(', ')} and ${rest} more` : names.join(', ')
 }
 
-/** Every dig, newest first. Tap to reopen it on the Dig page. */
-export function DigsList() {
+/** Every crate, newest first. Tap to reopen it on the Dig page. */
+export function CratesList() {
   const { crates, current, loaded } = useCrates()
   const player = usePlayer()
   const [editing, setEditing] = useState<string | null>(null)
 
   if (!loaded) return null
-  if (!crates.length) return <p className="px-4 pt-6 text-sm text-muted-foreground">No digs yet. Tap New dig on the Dig tab.</p>
+  if (!crates.length) return <p className="px-4 pt-6 text-sm text-muted-foreground">No crates yet. Tap New crate on the Dig tab.</p>
 
   return (
     <ul className="mt-3">
@@ -43,7 +43,7 @@ export function DigsList() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className={cn('block truncate text-[15px]', c.id === current?.id && 'text-primary')}>
-                  {describe(c.spec)} <span className="text-muted-foreground">· {digDate(c.createdAt)}</span>
+                  {describe(c.spec)} <span className="text-muted-foreground">· {crateDate(c.createdAt)}</span>
                 </span>
                 <span className="block truncate text-[13px] text-muted-foreground">{teaser(c.items)}</span>
               </span>
@@ -52,7 +52,7 @@ export function DigsList() {
               type="button"
               onClick={() => setEditing(editing === c.id ? null : c.id)}
               aria-expanded={editing === c.id}
-              aria-label={`More for the dig from ${digDate(c.createdAt)}`}
+              aria-label={`More for the crate from ${crateDate(c.createdAt)}`}
               className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               <Ellipsis className="size-5" />

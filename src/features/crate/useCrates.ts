@@ -2,17 +2,16 @@ import { useSyncExternalStore } from 'react'
 import { deleteCrate, getAllCrates, putCrate } from '@/db/db'
 import type { CrateRecord } from './buildCrate'
 
-// Digs are called crates in code: a dig is one crate of random records.
 
 interface CratesState {
   /** Newest first. */
   crates: CrateRecord[]
-  /** The dig shown on the Dig page; null means the newest. */
+  /** The crate shown on the Dig page; null means the newest. */
   currentId: string | null
   loaded: boolean
 }
 
-// Module-level, so the Dig page and the Library's Digs tab share it.
+// Module-level, so the Dig page and the Library's Crates tab share it.
 let state: CratesState = { crates: [], currentId: null, loaded: false }
 const listeners = new Set<() => void>()
 let started = false
@@ -27,7 +26,7 @@ function start() {
   started = true
   getAllCrates().then(
     (stored) => set({ crates: [...state.crates, ...stored.filter((s) => !state.crates.some((c) => c.id === s.id))], loaded: true }),
-    () => set({ loaded: true }), // storage unavailable: digs last until the page closes
+    () => set({ loaded: true }), // storage unavailable: crates last until the page closes
   )
 }
 
