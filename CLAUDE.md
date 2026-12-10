@@ -136,7 +136,7 @@ As built (step 6):
 - Play, pause, back 10s, forward 10s.
 - Loop region (set A and B points). This is high value for sample hunting. In the UI they are called **Loop start** and **Loop end**, never A/B. Each has a typed time field (m:ss.mmm, or plain seconds), ±10 ms nudges, and a Set button that marks the playhead. With a loop on, Play always starts from the loop start. The loop only wraps while playing, so you can seek freely while paused.
 - Queue: tapping a result queues the whole result list from that point. Next/previous track go through the record's files first, then move to the next or previous record. Previous restarts the track if more than 3 s in. Transport: previous track, back 10 s, play, forward 10 s, next track.
-- Playback speed control, since pitched-up and pitched-down auditioning is common for sampling.
+- Playback speed control, since pitched-up and pitched-down auditioning is common for sampling. It is in the player bar on every screen (a native select, so phones get their own picker) and as buttons just under the waveform in the full player.
 - Video items: standard video player with the same controls minus waveform.
 - Media Session API wired up for lock screen controls.
 
@@ -192,13 +192,14 @@ As built (step 8):
 
 As built (step 9):
 
-- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is a plain record with an amber label. `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
+- `public/manifest.webmanifest` (standalone, dark, relative `start_url` and `scope`) plus iOS tags in `index.html` (`apple-touch-icon`, `apple-mobile-web-app-*`, black-translucent status bar; the layout already pads for safe areas). The icon is the mark (a record lifted out of a crate) on an amber background, so it stands out on a dark home screen; `public/icons/icon.svg` is the source. The PNGs (180 for iOS, 192, 512, with 512 also marked maskable because the record sits inside the safe zone) were rendered from it with the headless test Chrome; re-render them if it changes.
 - Vite `base: './'`, so the build runs from any folder, such as a GitHub Pages project path.
 - `public/sw.js` is hand-written (no plugin). It is registered only in production builds and needs HTTPS or localhost, so it does nothing over the LAN dev server.
   - Pages are network first, falling back to the cached shell, so the app opens offline and updates arrive on the next load.
   - Hashed assets are cache first (newest 80 kept).
   - Everything on archive.org is left alone (range requests, huge files, and opaque thumbnails that eat quota).
   - Bump the cache names to force a clean cache.
+- Height: in an iOS home-screen app with the translucent status bar, `height: 100%` stops short of the bottom by the status bar's height. `index.css` uses `100vh` under `display-mode: standalone`.
 - Media Session (`features/player/useMediaSession.ts`): title, artist, album and artwork; play, pause, previous and next track, and seek-to; position state; and the tab title. On a record with several files the file is the title and the record is the album. Skip ±10 s handlers are deliberately left out, because iOS would show them in place of previous and next.
 - Desktop keys (`useShortcuts.ts`), only when nothing is focused and no dialog is open: Space plays or pauses, the left and right arrows skip 10 s, Shift with an arrow changes track, and L toggles the loop.
 
@@ -206,7 +207,7 @@ As built (step 9):
 
 - Name **Dig**, wordmark "Dig." (Geist Bold, capital D, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
-- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand.
+- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand. The favicon is the record alone on amber, because at tab size the record over the crate reads as a padlock.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
 - After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
 - Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.

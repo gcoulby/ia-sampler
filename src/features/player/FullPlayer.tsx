@@ -82,6 +82,19 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
           </div>
         </div>
 
+        <div role="group" aria-label="Playback speed" className="mt-4 flex justify-center gap-1">
+          {RATES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => p.setRate(r)}
+              className={cn('h-9 min-w-12 rounded-full px-2 text-sm tabular-nums', r === p.rate ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+            >
+              {r}x
+            </button>
+          ))}
+        </div>
+
         <div className="mt-5 space-y-3">
           <LoopEditor />
           {loopView && (
@@ -101,19 +114,6 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <LogSampleButton />
           <DownloadButton />
-        </div>
-
-        <div className="mt-5 flex justify-center gap-1">
-          {RATES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => p.setRate(r)}
-              className={cn('h-9 min-w-12 rounded-full px-2 text-sm tabular-nums', r === p.rate ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
-            >
-              {r}x
-            </button>
-          ))}
         </div>
       </div>
     </div>
