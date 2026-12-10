@@ -1,8 +1,9 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { collections } from '@/api/collections'
+import { collections, stripCollections } from '@/api/collections'
 import type { MediaKind } from '@/api/ia'
 import { usePlayer } from '@/audio/player-context'
+import { CollectionSheet, MoreChip } from '@/components/CollectionSheet'
 import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { stubFromSearch } from '@/features/player/load'
@@ -17,6 +18,10 @@ export function HomePage() {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<MediaKind>('audio')
   const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
+  const [picking, setPicking] = useState(false)
+  const chipStrip = useRef<HTMLDivElement>(null)
+  const ofKind = collections.filter((c) => c.kind === kind)
+  const strip = stripCollections(ofKind, collection ? [collection] : [])
   const query = useDebounced(text.trim(), 400)
   const results = useSearch(query, kind, collection)
   const stubs = useMemo(() => results.items.map((i) => stubFromSearch(i, kind)), [results.items, kind])
@@ -42,6 +47,19 @@ export function HomePage() {
 
   return (
     <div className="pb-4">
+      {picking && (
+        <CollectionSheet
+          list={ofKind}
+          isOn={(id) => id === collection}
+          onPick={(id) => {
+            setCollection(id)
+            setPicking(false)
+            // A pick from the sheet joins the start of the strip: bring it into view.
+            chipStrip.current?.scrollTo({ left: 0 })
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       <div className="sticky top-0 z-10 space-y-3 bg-background px-4 pt-4 pb-3">
         <label className="flex h-11 items-center gap-2 rounded-md bg-card px-3">
           <Search className="size-5 shrink-0 text-muted-foreground" />
@@ -60,7 +78,7 @@ export function HomePage() {
           )}
         </label>
 
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div ref={chipStrip} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
           {(['audio', 'movies'] as const).map((k) => (
             <button
               key={k}
@@ -75,18 +93,17 @@ export function HomePage() {
           <button type="button" onClick={() => setCollection(undefined)} className={cn(chip, !collection ? 'bg-foreground text-background' : 'bg-card')}>
             All
           </button>
-          {collections
-            .filter((c) => c.kind === kind)
-            .map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCollection(c.id)}
-                className={cn(chip, collection === c.id ? 'bg-foreground text-background' : 'bg-card')}
-              >
-                {c.label}
-              </button>
-            ))}
+          {strip.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCollection(c.id)}
+              className={cn(chip, collection === c.id ? 'bg-foreground text-background' : 'bg-card')}
+            >
+              {c.label}
+            </button>
+          ))}
+          <MoreChip onClick={() => setPicking(true)} count={ofKind.length - strip.length} />
         </div>
       </div>
 
