@@ -1,4 +1,6 @@
 // The only module that talks to archive.org or builds its URLs.
+import { mediatypeFor } from '@/api/collections'
+import { genreClause } from '@/api/genres'
 import { parseMetadata, parseSearchResponse, searchError, type ItemDetails, type MediaKind, type SearchPage } from '@/api/parse'
 
 export * from '@/api/parse'
@@ -20,7 +22,26 @@ export interface SearchParams {
    * 'identifier' gives a stable order, so the same page number returns the same items (crates rely on it).
    * Default: relevance, or most downloaded when there is no text.
    */
-  sort?: 'identifier'
+  sort?: SortOrder
+  /** A genre id from `genres.ts`, matched against `subject`. */
+  genre?: string
+}
+
+/**
+ * - best: relevance with search text, most downloaded without
+ * - popular: most downloaded
+ * - added: newest uploads first
+ * - oldest / newest: by year; items with no year are left out
+ * - identifier: a stable order, so the same page number returns the same items (crates rely on it)
+ */
+export type SortOrder = 'best' | 'popular' | 'added' | 'oldest' | 'newest' | 'identifier'
+
+const SORTS: Record<Exclude<SortOrder, 'best'>, string> = {
+  popular: 'downloads desc',
+  added: 'addeddate desc',
+  oldest: 'year asc',
+  newest: 'year desc',
+  identifier: 'identifier asc',
 }
 
 /** Brackets that would break the Lucene query if left unbalanced. Quotes are left alone for phrase search. */
@@ -28,10 +49,14 @@ function cleanText(text: string): string {
   return text.replace(/[()[\]{}\\]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-export function buildSearchQuery({ text, kind, collection, years }: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years'>): string {
-  const parts = [`mediatype:${kind}`]
+export function buildSearchQuery({ text, kind, collection, years, genre, sort }: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years' | 'genre' | 'sort'>): string {
+  const parts = [`mediatype:${mediatypeFor(kind, collection)}`]
   if (collection) parts.push(`collection:${collection}`)
   if (years) parts.push(`year:[${Math.trunc(years[0])} TO ${Math.trunc(years[1])}]`)
+  // Sorting by year would otherwise start with every item that has none.
+  else if (sort === 'oldest' || sort === 'newest') parts.push('year:[1 TO 3000]')
+  const g = genreClause(genre)
+  if (g) parts.push(`(${g})`)
   const t = cleanText(text)
   if (t) parts.push(`(${t})`)
   return parts.join(' AND ')
@@ -43,9 +68,10 @@ export function searchUrl(params: SearchParams): string {
   const u = new URL(`${BASE}/advancedsearch.php`)
   u.searchParams.set('q', buildSearchQuery(params))
   for (const f of ['identifier', 'title', 'creator', 'year', 'date', 'mediatype']) u.searchParams.append('fl[]', f)
-  if (params.sort === 'identifier') u.searchParams.append('sort[]', 'identifier asc')
+  const sort = params.sort ?? 'best'
+  if (sort !== 'best') u.searchParams.append('sort[]', SORTS[sort])
   // With no search text, relevance means nothing, so show the most played first.
-  else if (!cleanText(params.text)) u.searchParams.append('sort[]', 'downloads desc')
+  else if (!cleanText(params.text)) u.searchParams.append('sort[]', SORTS.popular)
   u.searchParams.set('rows', String(rows))
   u.searchParams.set('page', String(page))
   u.searchParams.set('output', 'json')

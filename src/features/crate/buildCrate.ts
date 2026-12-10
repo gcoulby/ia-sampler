@@ -1,4 +1,5 @@
 import { collections } from '@/api/collections'
+import { genres } from '@/api/genres'
 import { search } from '@/api/ia'
 import type { TrackStub } from '@/audio/player-context'
 import { stubFromSearch } from '@/features/player/load'
@@ -22,7 +23,15 @@ export async function buildCrate(seed: number, spec: CrateSpec, signal?: AbortSi
   const rng = mulberry32(seed)
   const years = decadeYears(spec.decade)
   const chosen = collections.filter((c) => spec.collections.includes(c.id))
-  const base = (c: (typeof chosen)[number]) => ({ text: '', kind: c.kind, collection: c.id, years, sort: 'identifier' as const })
+  const genreKind = genres.find((g) => g.id === spec.genre)?.kind
+  const base = (c: (typeof chosen)[number]) => ({
+    text: '',
+    kind: c.kind,
+    collection: c.id,
+    years,
+    genre: c.kind === genreKind ? spec.genre : undefined,
+    sort: 'identifier' as const,
+  })
 
   const counts = await Promise.all(chosen.map(async (c) => [c.id, (await search({ ...base(c), rows: 1 }, signal)).total] as const))
   const draws = planPages(spec, Object.fromEntries(counts), rng)

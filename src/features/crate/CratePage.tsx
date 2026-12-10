@@ -1,10 +1,11 @@
 import { Box, ChevronRight, Dices, GalleryHorizontal, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { collections, stripCollections } from '@/api/collections'
+import { genres } from '@/api/genres'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
 import { Chip } from '@/components/Chip'
-import { CollectionSheet, MoreChip } from '@/components/CollectionSheet'
+import { MoreChip, PickerSheet, SelectChip } from '@/components/PickerSheet'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { hrefFor } from '@/lib/router'
@@ -12,10 +13,11 @@ import { cn } from '@/lib/utils'
 import { buildCrate } from './buildCrate'
 import { CrateRifle } from './CrateRifle'
 import { describe } from './describe'
-import { DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
+import { DECADES, DEFAULT_CRATE_SIZE, newSeed, type CrateSpec } from './seed'
 import { addCrate, useCrates } from './useCrates'
 
-const DECADES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
+// Genres apply to audio collections; video ones in the same crate ignore them.
+const GENRE_OPTIONS = [['any', 'Any genre'] as const, ...genres.filter((g) => g.kind === 'audio').map((g) => [g.id, g.label] as const)]
 const OPTIONS_KEY = 'crate:options'
 const VIEW_KEY = 'crate:view'
 
@@ -32,6 +34,7 @@ function loadOptions(): CrateSpec {
     return {
       collections: cols.length ? cols : fallback.collections,
       decade: typeof o.decade === 'number' && DECADES.includes(o.decade) ? o.decade : null,
+      genre: typeof o.genre === 'string' && genres.some((g) => g.id === o.genre) ? o.genre : undefined,
       size: DEFAULT_CRATE_SIZE,
     }
   } catch {
@@ -190,7 +193,8 @@ export function CratePage() {
         <MoreChip onClick={() => setPicking(true)} count={collections.length - chips.length} />
       </div>
       {picking && (
-        <CollectionSheet
+        <PickerSheet
+          title="Collections"
           list={collections}
           isOn={(id) => options.collections.includes(id)}
           onPick={toggleCollection}
@@ -203,6 +207,14 @@ export function CratePage() {
         />
       )}
       <div className="mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        <SelectChip
+          label="Genre"
+          value={options.genre ?? 'any'}
+          options={GENRE_OPTIONS}
+          onChange={(g) => updateOptions({ ...options, genre: g === 'any' ? undefined : g })}
+          active={!!options.genre}
+        />
+        <span className="w-px shrink-0 bg-border" />
         <Chip on={options.decade === null} onClick={() => updateOptions({ ...options, decade: null })}>
           Any year
         </Chip>
