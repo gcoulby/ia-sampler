@@ -33,13 +33,15 @@ function sleeveStyle(d: number, size: number): React.CSSProperties {
       opacity: d > BEHIND ? clamp(BEHIND + 1 - d, 0, 1) : 1,
     }
   }
-  // Flipped forward: falls towards you over the front of the crate.
+  // Flipped forward: it stays in the crate, leaning towards you on the ones flipped before it.
+  // It is painted under the front of the crate (z-index 600), which hides its lower part, so it
+  // never passes through the box; only its top shows above the edge.
   const t = Math.min(-d, 1)
   const past = Math.max(0, -d - 1)
   return {
-    transform: `translate3d(0, ${-base + t * size * 0.1 + past * size * 0.03}px, ${t * size * 0.14}px) rotateX(${-8 - t * 70 - past * 4}deg)`,
-    filter: `brightness(${1 - t * 0.45})`,
-    zIndex: 700 + Math.round(-d * 10),
+    transform: `translate3d(0, ${-base + t * size * 0.05 + past * size * 0.015}px, ${t * size * 0.05 + past * size * 0.02}px) rotateX(${-8 - t * 26 - past * 4}deg)`,
+    filter: `brightness(${1 - t * 0.35 - past * 0.15})`,
+    zIndex: 590 - Math.round(-d * 10),
     opacity: clamp(FRONT + 1 + d, 0, 1),
   }
 }
@@ -228,7 +230,7 @@ export function CrateRifle({ items, activeIdentifier, onPlay, onPosition }: Prop
           className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto rounded-t-sm"
           style={{
             zIndex: 600,
-            width: size * 1.18,
+            width: size * 1.34,
             height: size * 0.5,
             background: 'linear-gradient(180deg, oklch(0.36 0.04 60) 0%, oklch(0.27 0.035 55) 55%, oklch(0.2 0.02 50) 100%)',
             boxShadow: '0 -10px 24px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.08)',
