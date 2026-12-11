@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CRATE_ROWS, decadeYears, mulberry32, newSeed, pageCount, pickItems, planPages, seedLabel, shuffle, type CrateSpec } from './seed'
+import { CRATE_ROWS, decadeYears, drawKey, mulberry32, newSeed, pickItems, planDraws, seedLabel, shuffle, type CrateSpec } from './seed'
 
 const spec = (over: Partial<CrateSpec> = {}): CrateSpec => ({ collections: ['a', 'b'], decade: null, size: 16, ...over })
 const page = (prefix: string, n = CRATE_ROWS) => Array.from({ length: n }, (_, i) => ({ identifier: `${prefix}-${i}` }))
@@ -31,45 +31,39 @@ describe('seed helpers', () => {
     expect(decadeYears(1970)).toEqual([1970, 1979])
     expect(decadeYears(null)).toBeUndefined()
   })
-  it('caps pages at the deep paging window', () => {
-    expect(pageCount(0)).toBe(0)
-    expect(pageCount(1)).toBe(1)
-    expect(pageCount(1120)).toBe(23)
-    expect(pageCount(334_000)).toBe(200)
+  it('gives each draw of each crate its own shuffle key', () => {
+    expect(drawKey(1295, 0)).toBe('zzx0')
+    expect(drawKey(1295, 1)).not.toBe(drawKey(1295, 0))
+    expect(drawKey(1296, 0)).not.toBe(drawKey(1295, 0))
   })
 })
 
-describe('planPages', () => {
+describe('planDraws', () => {
   it('is reproducible from the seed', () => {
-    const totals = { a: 1120, b: 334_000 }
-    expect(planPages(spec(), totals, mulberry32(1))).toEqual(planPages(spec(), totals, mulberry32(1)))
-    expect(planPages(spec(), totals, mulberry32(1))).not.toEqual(planPages(spec(), totals, mulberry32(2)))
+    expect(planDraws(spec(), mulberry32(1))).toEqual(planDraws(spec(), mulberry32(1)))
+    expect(planDraws(spec({ size: 40 }), mulberry32(1))).not.toEqual(planDraws(spec({ size: 40 }), mulberry32(2)))
   })
-  it('draws the requested number of slots, within valid pages, skipping empty collections', () => {
-    const draws = planPages(spec({ collections: ['a', 'b', 'empty'] }), { a: 120, b: 334_000, empty: 0 }, mulberry32(9))
+  it('shares out every slot, one draw per collection, in drawn order', () => {
+    const draws = planDraws(spec({ collections: ['a', 'b', 'c'] }), mulberry32(9))
     expect(draws.reduce((n, d) => n + d.take, 0)).toBe(16)
-    for (const d of draws) {
-      expect(d.collection).not.toBe('empty')
-      expect(d.page).toBeGreaterThanOrEqual(1)
-      expect(d.page).toBeLessThanOrEqual(d.collection === 'a' ? 3 : 200)
-    }
+    expect(new Set(draws.map((d) => d.collection)).size).toBe(draws.length)
+    expect(draws.map((d) => d.order)).toEqual([...draws.map((d) => d.order)].sort((x, y) => x - y))
   })
-  it('weights collections equally rather than by size', () => {
-    const draws = planPages(spec({ size: 2000 }), { a: 100, b: 1_000_000 }, mulberry32(3))
-    const fromA = draws.filter((d) => d.collection === 'a').reduce((n, d) => n + d.take, 0)
-    expect(fromA).toBeGreaterThan(850)
-    expect(fromA).toBeLessThan(1150)
+  it('weights collections equally', () => {
+    const fromA = planDraws(spec({ size: 2000 }), mulberry32(3)).find((d) => d.collection === 'a')!.take
+    expect(fromA).toBeGreaterThan(900)
+    expect(fromA).toBeLessThan(1100)
   })
-  it('returns nothing when every collection is empty', () => {
-    expect(planPages(spec(), { a: 0 }, mulberry32(1))).toEqual([])
+  it('returns nothing with no collections', () => {
+    expect(planDraws(spec({ collections: [] }), mulberry32(1))).toEqual([])
   })
 })
 
 describe('pickItems', () => {
-  it('takes the planned count per page, distinct, reproducibly', () => {
+  it('takes the planned count per sample, distinct, reproducibly', () => {
     const draws = [
-      { collection: 'a', page: 1, take: 3, order: 0 },
-      { collection: 'b', page: 4, take: 2, order: 1 },
+      { collection: 'a', take: 3, order: 0 },
+      { collection: 'b', take: 2, order: 1 },
     ]
     const pages = [page('a'), page('b')]
     const picked = pickItems(draws, pages, 5, mulberry32(5))
@@ -78,18 +72,18 @@ describe('pickItems', () => {
     expect(picked.filter((p) => p.identifier.startsWith('a-'))).toHaveLength(3)
     expect(pickItems(draws, pages, 5, mulberry32(5))).toEqual(picked)
   })
-  it('fills a short page from leftovers and never duplicates across pages', () => {
+  it('fills a short sample from leftovers and never duplicates across samples', () => {
     const shared = { identifier: 'dup' }
     const draws = [
-      { collection: 'a', page: 3, take: 4, order: 0 },
-      { collection: 'b', page: 1, take: 2, order: 1 },
+      { collection: 'a', take: 4, order: 0 },
+      { collection: 'b', take: 2, order: 1 },
     ]
     const picked = pickItems(draws, [[shared, ...page('a', 1)], [shared, ...page('b', 10)]], 6, mulberry32(1))
     expect(picked).toHaveLength(6)
     expect(new Set(picked.map((p) => p.identifier)).size).toBe(6)
   })
   it('returns fewer when there are not enough items', () => {
-    expect(pickItems([{ collection: 'a', page: 1, take: 5, order: 0 }], [page('a', 2)], 5, mulberry32(1))).toHaveLength(2)
+    expect(pickItems([{ collection: 'a', take: 5, order: 0 }], [page('a', 2)], 5, mulberry32(1))).toHaveLength(2)
   })
 })
 

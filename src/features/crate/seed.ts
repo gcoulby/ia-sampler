@@ -1,11 +1,9 @@
-// Pure crate logic: a seeded PRNG decides which collections and result pages to draw from,
-// and which items to take from them. Same seed and same pages in, same crate out.
+// Pure crate logic: a seeded PRNG decides how many records come from each collection, and
+// which items to take from each collection's random sample. Same seed and samples in, same crate out.
 
-/** advancedsearch rows per page fetched for a crate. */
+/** Size of the random sample fetched from each collection in a crate. */
 export const CRATE_ROWS = 50
 export const DEFAULT_CRATE_SIZE = 16
-/** advancedsearch refuses to page past this many results. */
-export const PAGE_WINDOW = 10_000
 
 /** Decades offered as filters, by first year. */
 export const DECADES = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]
@@ -44,45 +42,38 @@ export function decadeYears(decade: number | null): [number, number] | undefined
   return decade === null ? undefined : [decade, decade + 9]
 }
 
-/** How many pages of CRATE_ROWS can be fetched for a result count, within the deep paging window. */
-export function pageCount(total: number): number {
-  return Math.ceil(Math.min(Math.max(0, total), PAGE_WINDOW) / CRATE_ROWS)
-}
-
-export interface PageDraw {
+export interface Draw {
   collection: string
-  page: number
-  /** How many items to take from this page. */
+  /** How many items to take from this collection's random sample. */
   take: number
-  /** Slot of the first item from this page, used to keep the crate in drawn order. */
+  /** Slot of the first item from this collection, used to keep the crate in drawn order. */
   order: number
 }
 
 /**
- * Chooses a collection (equally, so a small collection is not drowned by a huge one) and a
- * random page for each slot. Slots that land on the same page are merged.
- * `totals` holds the result count for each collection; empty ones are skipped.
+ * Chooses a collection for each slot, with equal weight, so a small collection is not drowned
+ * by a huge one. Slots that land on the same collection are merged.
  */
-export function planPages(spec: CrateSpec, totals: Record<string, number>, rng: () => number): PageDraw[] {
-  const usable = spec.collections.filter((c) => pageCount(totals[c] ?? 0) > 0)
-  if (!usable.length) return []
-  const draws = new Map<string, PageDraw>()
+export function planDraws(spec: CrateSpec, rng: () => number): Draw[] {
+  if (!spec.collections.length) return []
+  const draws = new Map<string, Draw>()
   for (let slot = 0; slot < spec.size; slot++) {
-    const collection = usable[Math.floor(rng() * usable.length)]
-    const page = 1 + Math.floor(rng() * pageCount(totals[collection]))
-    const key = `${collection}|${page}`
-    const d = draws.get(key)
+    const collection = spec.collections[Math.floor(rng() * spec.collections.length)]
+    const d = draws.get(collection)
     if (d) d.take++
-    else draws.set(key, { collection, page, take: 1, order: slot })
+    else draws.set(collection, { collection, take: 1, order: slot })
   }
   return [...draws.values()].sort((a, b) => a.order - b.order)
 }
 
+/** The shuffle key for one draw of a crate: unique to the seed and the draw. */
+export const drawKey = (seed: number, index: number) => `${seedLabel(seed)}x${index}`
+
 /**
- * Takes the planned number of distinct items from each page, at random. If a page runs short
- * (a small last page), the shortfall is filled from what the other pages have left.
+ * Takes the planned number of distinct items from each sample, at random. If one runs short
+ * (a small collection), the shortfall is filled from what the others have left.
  */
-export function pickItems<T extends { identifier: string }>(draws: PageDraw[], pages: T[][], size: number, rng: () => number): T[] {
+export function pickItems<T extends { identifier: string }>(draws: Draw[], pages: T[][], size: number, rng: () => number): T[] {
   const taken = new Set<string>()
   const picked: T[] = []
   const leftovers: T[] = []

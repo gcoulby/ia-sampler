@@ -1,7 +1,7 @@
 // The only module that talks to archive.org or builds its URLs.
 import { mediatypeFor } from '@/api/collections'
 import { genreClause } from '@/api/genres'
-import { parseMetadata, parseSearchResponse, searchError, type ItemDetails, type MediaKind, type SearchPage } from '@/api/parse'
+import { IDENTIFIER_RE, parseMetadata, parseRelated, parseSearchResponse, searchError, type ItemDetails, type MediaKind, type SearchItem, type SearchPage } from '@/api/parse'
 
 export * from '@/api/parse'
 
@@ -18,11 +18,10 @@ export interface SearchParams {
   rows?: number
   /** Inclusive year range, such as a decade. Items with no year are left out. */
   years?: [number, number]
-  /**
-   * 'identifier' gives a stable order, so the same page number returns the same items (crates rely on it).
-   * Default: relevance, or most downloaded when there is no text.
-   */
+  /** Default: relevance, or most downloaded when there is no text. */
   sort?: SortOrder
+  /** With sort 'random': names the shuffle. The same key gives the same order; a new key, a fresh one. */
+  shuffle?: string
   /** A genre id from `genres.ts`, matched against `subject`. */
   genre?: string
 }
@@ -32,9 +31,10 @@ export interface SearchParams {
  * - popular: most downloaded
  * - added: newest uploads first
  * - oldest / newest: by year; items with no year are left out
- * - identifier: a stable order, so the same page number returns the same items (crates rely on it)
+ * - identifier: a stable order, so the same page number returns the same items
+ * - random: a random sample of every match, not only the first 10,000 (see `shuffle`)
  */
-export type SortOrder = 'best' | 'popular' | 'added' | 'oldest' | 'newest' | 'identifier'
+export type SortOrder = 'best' | 'popular' | 'added' | 'oldest' | 'newest' | 'identifier' | 'random'
 
 const SORTS: Record<Exclude<SortOrder, 'best'>, string> = {
   popular: 'downloads desc',
@@ -42,6 +42,7 @@ const SORTS: Record<Exclude<SortOrder, 'best'>, string> = {
   oldest: 'year asc',
   newest: 'year desc',
   identifier: 'identifier asc',
+  random: 'random',
 }
 
 /** Brackets that would break the Lucene query if left unbalanced. Quotes are left alone for phrase search. */
@@ -49,7 +50,22 @@ function cleanText(text: string): string {
   return text.replace(/[()[\]{}\\]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-export function buildSearchQuery({ text, kind, collection, years, genre, sort }: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years' | 'genre' | 'sort'>): string {
+/**
+ * IA caches each search URL, so `sort[]=random` repeats the same "random" set, and it rejects unknown
+ * parameters, so a cache-buster cannot be added. A clause that excludes one identifier nobody uses
+ * changes the URL without changing the matches: each key gets its own random draw from all of them.
+ */
+const shuffleClause = (key: string) => `NOT identifier:dig-shuffle-${key.toLowerCase().replace(/[^a-z0-9]/g, '') || '0'}`
+
+export function buildSearchQuery({
+  text,
+  kind,
+  collection,
+  years,
+  genre,
+  sort,
+  shuffle,
+}: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years' | 'genre' | 'sort' | 'shuffle'>): string {
   const parts = [`mediatype:${mediatypeFor(kind, collection)}`]
   if (collection) parts.push(`collection:${collection}`)
   if (years) parts.push(`year:[${Math.trunc(years[0])} TO ${Math.trunc(years[1])}]`)
@@ -59,6 +75,7 @@ export function buildSearchQuery({ text, kind, collection, years, genre, sort }:
   if (g) parts.push(`(${g})`)
   const t = cleanText(text)
   if (t) parts.push(`(${t})`)
+  if (sort === 'random') parts.push(shuffleClause(shuffle ?? ''))
   return parts.join(' AND ')
 }
 
@@ -95,6 +112,40 @@ export async function search(params: SearchParams, signal?: AbortSignal): Promis
   return page
 }
 
+const relatedCache = new Map<string, string[]>()
+
+/** Items IA judges similar to this one (its "Related" panel): up to about six identifiers, often none. */
+export async function related(identifier: string, signal?: AbortSignal): Promise<string[]> {
+  const cached = relatedCache.get(identifier)
+  if (cached) return cached
+  const res = await fetch(`https://be-api.us.archive.org/mds/v1/get_related/all/${encodeURIComponent(identifier)}`, { signal })
+  if (!res.ok) throw new Error(`Could not load related items (HTTP ${res.status})`)
+  const ids = parseRelated(await res.json())
+  relatedCache.set(identifier, ids)
+  return ids
+}
+
+/** Search-result details for known identifiers, in the order given; ones that are not audio or video are dropped. */
+export async function lookupItems(identifiers: string[], signal?: AbortSignal): Promise<SearchItem[]> {
+  const ids = identifiers.filter((id) => IDENTIFIER_RE.test(id)).slice(0, 50)
+  if (!ids.length) return []
+  const u = new URL(`${BASE}/advancedsearch.php`)
+  u.searchParams.set('q', `identifier:(${ids.map((id) => `"${id}"`).join(' OR ')}) AND mediatype:(audio OR movies OR etree)`)
+  for (const f of ['identifier', 'title', 'creator', 'year', 'date', 'mediatype']) u.searchParams.append('fl[]', f)
+  u.searchParams.set('rows', String(ids.length))
+  u.searchParams.set('output', 'json')
+  const url = u.toString()
+  let page = searchCache.get(url)
+  if (!page) {
+    const res = await fetch(url, { signal })
+    if (!res.ok) throw new Error(`Search failed (HTTP ${res.status})`)
+    page = parseSearchResponse(await res.json())
+    searchCache.set(url, page)
+  }
+  const found = page.items
+  return ids.flatMap((id) => found.find((i) => i.identifier === id) ?? [])
+}
+
 export async function getItem(identifier: string, signal?: AbortSignal): Promise<ItemDetails> {
   const cached = itemCache.get(identifier)
   if (cached) return cached
@@ -127,10 +178,10 @@ export interface FetchProgress {
 
 /**
  * Streams a file into memory, reporting progress. A simple request with no custom headers,
- * because the dn* hosts reject CORS preflight.
+ * because IA's dn* hosts reject CORS preflight. `url` comes from `fileUrl` or `sources.ts`.
  */
-export async function fetchFileBody(identifier: string, filename: string, onProgress: (p: FetchProgress) => void, signal?: AbortSignal, expectedSize?: number): Promise<Response> {
-  const res = await fetch(fileUrl(identifier, filename), { signal })
+export async function fetchUrlBody(url: string, onProgress: (p: FetchProgress) => void, signal?: AbortSignal, expectedSize?: number): Promise<Response> {
+  const res = await fetch(url, { signal })
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`)
   const header = Number(res.headers.get('content-length'))
   const total = header > 0 ? header : expectedSize

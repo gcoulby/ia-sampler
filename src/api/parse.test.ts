@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asText, downloadOptions, formatBytes, kindOf, parseLength, parseMetadata, parseSearchResponse, parseYear, playableFiles, searchError, type IaFile } from '@/api/parse'
+import { asText, downloadOptions, formatBytes, kindOf, parseLength, parseMetadata, parseRelated, parseSearchResponse, parseYear, playableFiles, searchError, type IaFile } from '@/api/parse'
 import { buildSearchQuery, fileUrl, searchUrl } from '@/api/ia'
 
 describe('asText', () => {
@@ -157,6 +157,13 @@ describe('URL helpers', () => {
     expect(buildSearchQuery({ text: '', kind: 'audio', genre: 'no-such-genre' })).toBe('mediatype:audio')
   })
 
+  it('names a random draw with a harmless clause, so each shuffle key gets its own', () => {
+    const q = buildSearchQuery({ text: '', kind: 'audio', collection: '78rpm', sort: 'random', shuffle: 'At104a/2' })
+    expect(q).toBe('mediatype:audio AND collection:78rpm AND NOT identifier:dig-shuffle-at104a2')
+    expect(searchUrl({ text: '', kind: 'audio', sort: 'random', shuffle: 'x' })).toContain('sort%5B%5D=random')
+    expect(buildSearchQuery({ text: '', kind: 'audio', sort: 'popular', shuffle: 'x' })).toBe('mediatype:audio')
+  })
+
   it('searches the Live Music Archive as mediatype etree', () => {
     expect(buildSearchQuery({ text: '', kind: 'audio', collection: 'etree' })).toBe('mediatype:etree AND collection:etree')
   })
@@ -220,5 +227,17 @@ describe('formatBytes', () => {
     expect(formatBytes(5_991_417)).toBe('6.0 MB')
     expect(formatBytes(63_936_748)).toBe('64 MB')
     expect(formatBytes(2_400_000_000)).toBe('2.4 GB')
+  })
+})
+
+describe('parseRelated', () => {
+  it('keeps valid, distinct identifiers in order', () => {
+    const json = { hits: { hits: [{ _id: 'side-1_202303' }, { _id: 'edith-piaf-padam-padam' }, { _id: 'side-1_202303' }, { _id: 'bad id"' }, { _id: '../x' }, null, {}] } }
+    expect(parseRelated(json)).toEqual(['side-1_202303', 'edith-piaf-padam-padam'])
+  })
+  it('copes with junk', () => {
+    expect(parseRelated(null)).toEqual([])
+    expect(parseRelated({ hits: { hits: [] } })).toEqual([])
+    expect(parseRelated({ hits: 'x' })).toEqual([])
   })
 })

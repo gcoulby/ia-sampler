@@ -40,7 +40,7 @@ There is no account and no server. Everything runs in your browser and talks str
 
 ## What it does
 
-**Search and browse.** One search box, audio or video, and shortcuts to good collections. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and others are one tap away. "All" searches the whole archive. Tap a result and it plays.
+**Search and browse.** One search box, audio or video, and filters for collection, genre, sort and decade. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and dozens more are in the Collection picker, and "All" searches the whole archive. Shuffle deals a random handful from every match. Creative Commons sounds from Freesound and Wikimedia Commons (through Openverse) are in the same picker, with their licences shown. Tap a result and it plays.
 
 **Random crates.** On the Dig page, "New crate" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every crate is kept in Library, then Crates, until you delete it, so you can go back to one.
 
@@ -73,11 +73,11 @@ Tap an entry to reopen the track already looping that section. You can export th
 
 Saves, crates, the sample log and cached waveforms are stored in your browser (IndexedDB) on that device only. Clearing the site's data deletes them. Use **Backup** in the Library to export everything (saves, sample log and crates) to one file, and import it on another device or after clearing your browser. Importing adds to what is there and never deletes anything.
 
-Dig makes requests only to archive.org. It has no analytics and no tracking.
+Dig makes requests only to archive.org, and to Openverse (api.openverse.org) with the Freesound and Wikimedia Commons file hosts when you search those. It has no analytics and no tracking.
 
 ## A note on rights
 
-The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Dig's clearance field helps you keep track; it does not tell you whether something is cleared.
+The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Freesound and Wikimedia Commons sounds show their Creative Commons licence: many do not allow commercial use (NC) or changes (ND), and most ask for credit (BY). Dig's clearance field helps you keep track; it does not tell you whether something is cleared.
 
 Dig is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
 
@@ -109,7 +109,7 @@ The service worker only runs in production builds, and only over HTTPS or on loc
 
 ```
 src/
-  api/        Internet Archive client: search, metadata, file URLs, parsing
+  api/        Internet Archive and Openverse clients: search, metadata, file URLs, parsing
   audio/      playback, waveform peaks, loop logic
   db/         IndexedDB schema and queries
   features/   home, crate (the Dig page), player, library, samplelog, download

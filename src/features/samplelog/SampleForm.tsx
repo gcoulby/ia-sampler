@@ -13,16 +13,18 @@ interface Props {
   initial?: SampleDraft
   /** The player's loop, offered when logging a new sample. */
   loop?: { start: number; end: number }
+  /** A Creative Commons licence, shown beside clearance; public domain starts there. */
+  rights?: { licence: string; publicDomain: boolean }
   onSave: (draft: SampleDraft) => void
   onDelete?: () => void
   onClose: () => void
 }
 
-export function SampleForm({ heading, subject, initial, loop, onSave, onDelete, onClose }: Props) {
+export function SampleForm({ heading, subject, initial, loop, rights, onSave, onDelete, onClose }: Props) {
   const offeredLoop = initial ? initial.loop : loop
   const [date, setDate] = useState(initial?.date ?? today())
   const [note, setNote] = useState(initial?.note ?? '')
-  const [clearance, setClearance] = useState(initial?.clearance ?? 'unknown')
+  const [clearance, setClearance] = useState(initial?.clearance ?? (rights?.publicDomain ? 'public-domain' : 'unknown'))
   const [withLoop, setWithLoop] = useState(!!offeredLoop)
 
   return (
@@ -76,7 +78,9 @@ export function SampleForm({ heading, subject, initial, loop, onSave, onDelete, 
               </button>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">For your own tracking, not legal advice.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {rights && <>Licence: {rights.licence}. </>}For your own tracking, not legal advice.
+          </p>
         </fieldset>
 
         <div className="flex items-center gap-2 pt-1">

@@ -1,6 +1,8 @@
 import { Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { downloadOptions, fetchFileBody, fileUrl, formatBytes, getItem, type DownloadOption, type MediaKind } from '@/api/ia'
+import { formatBytes, type DownloadOption, type MediaKind } from '@/api/ia'
+import type { TrackRights } from '@/audio/player-context'
+import { downloadChoices, fetchUrlBody, type DownloadChoice } from '@/api/sources'
 import { Sheet } from '@/components/Sheet'
 import { displayName } from '@/features/player/names'
 import { isTouch, saveFile } from '@/lib/save'
@@ -27,8 +29,22 @@ const formatLabel = (o: DownloadOption) => FORMAT_LABELS[o.format] ?? (o.format 
 const baseName = (name: string) => name.split('/').pop() ?? name
 const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError'
 
-export function DownloadSheet({ identifier, file, kind, subject, onClose }: { identifier: string; file: string; kind: MediaKind; subject: string; onClose: () => void }) {
-  const [options, setOptions] = useState<DownloadOption[] | null>(null)
+export function DownloadSheet({
+  identifier,
+  file,
+  kind,
+  subject,
+  rights,
+  onClose,
+}: {
+  identifier: string
+  file: string
+  kind: MediaKind
+  subject: string
+  rights?: TrackRights
+  onClose: () => void
+}) {
+  const [options, setOptions] = useState<DownloadChoice[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [job, setJob] = useState<Job | null>(null)
   const abort = useRef<AbortController | null>(null)
@@ -36,8 +52,8 @@ export function DownloadSheet({ identifier, file, kind, subject, onClose }: { id
 
   useEffect(() => {
     let live = true
-    getItem(identifier)
-      .then((item) => live && setOptions(downloadOptions(item.files, file, kind)))
+    downloadChoices(identifier, file, kind)
+      .then((choices) => live && setOptions(choices))
       .catch((err: unknown) => live && setLoadError(err instanceof Error ? err.message : 'Could not load the file list.'))
     return () => {
       live = false
@@ -47,7 +63,7 @@ export function DownloadSheet({ identifier, file, kind, subject, onClose }: { id
   // Closing the sheet cancels a download in progress.
   useEffect(() => () => abort.current?.abort(), [])
 
-  async function start(o: DownloadOption) {
+  async function start(o: DownloadChoice) {
     abort.current?.abort()
     const ctrl = new AbortController()
     abort.current = ctrl
@@ -66,13 +82,13 @@ export function DownloadSheet({ identifier, file, kind, subject, onClose }: { id
           throw err
         }
         setJob({ phase: 'fetching', name: o.name, loaded: 0, total: o.size })
-        const res = await fetchFileBody(identifier, o.name, progress, ctrl.signal, o.size)
+        const res = await fetchUrlBody(o.url, progress, ctrl.signal, o.size)
         await res.body!.pipeTo(await handle.createWritable(), { signal: ctrl.signal })
         setJob({ phase: 'saved', name: o.name })
         return
       }
       setJob({ phase: 'fetching', name: o.name, loaded: 0, total: o.size })
-      const res = await fetchFileBody(identifier, o.name, progress, ctrl.signal, o.size)
+      const res = await fetchUrlBody(o.url, progress, ctrl.signal, o.size)
       const blob = await res.blob()
       const f = new File([blob], name, { type: blob.type || 'application/octet-stream' })
       if (touch) {
@@ -125,11 +141,11 @@ export function DownloadSheet({ identifier, file, kind, subject, onClose }: { id
                       {!o.isOriginal && o.lossless && <span className="rounded-full bg-muted px-2 text-xs leading-5 text-muted-foreground">Lossless</span>}
                     </div>
                     <div className="truncate text-sm text-muted-foreground">
-                      <span className="tabular-nums">{formatBytes(o.size)}</span> · {displayName(o.name)}
+                      {o.size !== undefined && <><span className="tabular-nums">{formatBytes(o.size)}</span> · </>}{displayName(o.name)}
                     </div>
                   </div>
                   <a
-                    href={fileUrl(identifier, o.name)}
+                    href={o.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${formatLabel(o)} in the browser`}
@@ -178,6 +194,16 @@ export function DownloadSheet({ identifier, file, kind, subject, onClose }: { id
           })}
         </ul>
       )}
+      {options && options.length > 0 && !options.some((o) => o.isOriginal) && rights?.pageUrl && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          This is a preview. The original file is on{' '}
+          <a href={rights.pageUrl} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+            {rights.sourceLabel}
+          </a>{' '}
+          (you may need to sign in there).
+        </p>
+      )}
+      {rights && <p className="mt-3 text-xs text-muted-foreground">Licence: {rights.licence}.</p>}
       {busy && <p className="mt-3 text-xs text-muted-foreground">Closing this cancels the download.</p>}
     </Sheet>
   )
