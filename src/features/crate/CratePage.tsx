@@ -1,11 +1,10 @@
 import { Box, ChevronDown, ChevronRight, Dices, GalleryHorizontal, Play, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { collections, stripCollections } from '@/api/collections'
+import { collectionLabel, collections } from '@/api/collections'
 import { genres } from '@/api/genres'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
-import { Chip } from '@/components/Chip'
-import { MoreChip, PickerSheet, SelectChip } from '@/components/PickerSheet'
+import { FilterButton, PickerSheet, SelectChip } from '@/components/PickerSheet'
 import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { hrefFor } from '@/lib/router'
@@ -18,6 +17,7 @@ import { addCrate, useCrates } from './useCrates'
 
 // Genres apply to audio collections; video ones in the same crate ignore them.
 const GENRE_OPTIONS = [['any', 'Any genre'] as const, ...genres.filter((g) => g.kind === 'audio').map((g) => [g.id, g.label] as const)]
+const DECADE_OPTIONS = [['any', 'Any year'] as const, ...DECADES.map((d) => [String(d), `${d}s`] as const)]
 const OPTIONS_KEY = 'crate:options'
 const VIEW_KEY = 'crate:view'
 
@@ -100,15 +100,8 @@ export function CratePage() {
   }
 
   const [picking, setPicking] = useState(false)
-  // The strip takes up picks only when the sheet closes, so a chip turned off in the strip stays put.
-  const [stripPicks, setStripPicks] = useState(options.collections)
-  const chips = stripCollections(collections, stripPicks)
-  const chipStrip = useRef<HTMLDivElement>(null)
-  const closePicker = () => {
-    setPicking(false)
-    setStripPicks(options.collections)
-    chipStrip.current?.scrollTo({ left: 0 })
-  }
+  const [first, ...others] = options.collections
+  const collectionsValue = `${collectionLabel(first)}${others.length ? ` +${others.length}` : ''}`
 
   const toggleCollection = (id: string) => {
     const has = options.collections.includes(id)
@@ -223,29 +216,25 @@ export function CratePage() {
       )}
       {(!crate || panelOpen) && (
         <>
-          <div ref={chipStrip} className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-            {chips.map((c) => (
-              <Chip key={c.id} on={options.collections.includes(c.id)} onClick={() => toggleCollection(c.id)}>
-                {c.label}
-              </Chip>
-            ))}
-            <MoreChip onClick={() => setPicking(true)} count={collections.length - chips.length} />
-          </div>
           {picking && (
             <PickerSheet
               title="Collections"
               list={collections}
               isOn={(id) => options.collections.includes(id)}
               onPick={toggleCollection}
-              onClose={closePicker}
+              onClose={() => setPicking(false)}
               footer={
-                <button type="button" onClick={closePicker} className="mt-5 h-11 w-full rounded-full bg-foreground font-semibold text-background">
-                  Done · {options.collections.length} selected
-                </button>
+                <div className="sticky -bottom-[max(env(safe-area-inset-bottom),1.25rem)] -mx-5 mt-2 bg-card px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+                  <button type="button" onClick={() => setPicking(false)} className="h-11 w-full rounded-full bg-foreground font-semibold text-background">
+                    Done · {options.collections.length} selected
+                  </button>
+                </div>
               }
             />
           )}
-          <div className="mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+          {/* Filters wrap onto a second line rather than scrolling sideways. */}
+          <div className="mt-4 flex flex-wrap items-center gap-2 px-4">
+            <FilterButton label="Collections" value={collectionsValue} active onClick={() => setPicking(true)} />
             <SelectChip
               label="Genre"
               value={options.genre ?? 'any'}
@@ -253,15 +242,13 @@ export function CratePage() {
               onChange={(g) => updateOptions({ ...options, genre: g === 'any' ? undefined : g })}
               active={!!options.genre}
             />
-            <span className="w-px shrink-0 bg-border" />
-            <Chip on={options.decade === null} onClick={() => updateOptions({ ...options, decade: null })}>
-              Any year
-            </Chip>
-            {DECADES.map((d) => (
-              <Chip key={d} on={options.decade === d} onClick={() => updateOptions({ ...options, decade: options.decade === d ? null : d })}>
-                {d}s
-              </Chip>
-            ))}
+            <SelectChip
+              label="Decade"
+              value={options.decade === null ? 'any' : String(options.decade)}
+              options={DECADE_OPTIONS}
+              onChange={(d) => updateOptions({ ...options, decade: d === 'any' ? null : Number(d) })}
+              active={options.decade !== null}
+            />
           </div>
           {!compact && <div className="mt-4 px-4">{newCrateButton}</div>}
         </>
