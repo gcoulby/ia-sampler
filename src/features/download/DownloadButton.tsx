@@ -17,7 +17,7 @@ export function DownloadButton() {
         <Download className="size-4" />
         Download
       </button>
-      {open && <DownloadSheet key={`${track.identifier}/${file}`} identifier={track.identifier} file={file} kind={track.kind} subject={`${track.title} · ${displayName(file)}`} onClose={() => setOpen(false)} />}
+      {open && <DownloadSheet key={`${track.identifier}/${file}`} identifier={track.identifier} file={file} kind={track.kind} subject={`${track.title} · ${displayName(file)}`} rights={hasFiles(track) ? track.rights : undefined} onClose={() => setOpen(false)} />}
     </>
   )
 }

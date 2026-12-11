@@ -1,6 +1,7 @@
 import { Dices, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { collectionLabel, collections } from '@/api/collections'
+import { collections } from '@/api/collections'
+import { openverseSources, OV_RESULT_CAP, type LicenceFilter } from '@/api/openverse'
 import { genreLabel, genres } from '@/api/genres'
 import type { MediaKind, SortOrder } from '@/api/ia'
 import { usePlayer } from '@/audio/player-context'
@@ -8,7 +9,6 @@ import { FilterButton, PickerSheet, SelectChip } from '@/components/PickerSheet'
 import { DECADES, decadeYears } from '@/features/crate/seed'
 import { ResultRow, ResultRowSkeleton } from '@/components/ResultRow'
 import { SaveToggle } from '@/features/library/SaveButton'
-import { stubFromSearch } from '@/features/player/load'
 import { metaLine } from '@/features/player/names'
 import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,12 @@ const SORT_OPTIONS = [
   ['random', 'Shuffle'],
 ] as const satisfies readonly (readonly [Sort, string])[]
 
+const LICENCE_OPTIONS = [
+  ['any', 'Any licence'],
+  ['commercial', 'Commercial use'],
+  ['free', 'Public domain'],
+] as const satisfies readonly (readonly [LicenceFilter, string])[]
+
 const newShuffle = () => Math.floor(Math.random() * 2 ** 32).toString(36)
 
 const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `${d}s`] as const)] as const
@@ -38,12 +44,19 @@ export function HomePage() {
   // Names the current shuffle; a new key deals a fresh random sample from every match, not only the first 10,000.
   const [shuffle, setShuffle] = useState(newShuffle)
   const [picking, setPicking] = useState<'collections' | 'genres' | null>(null)
-  const ofKind = collections.filter((c) => c.kind === kind)
+  const [licence, setLicence] = useState<LicenceFilter>('any')
+  // Openverse (Creative Commons audio) sits in the same picker, after IA's collections.
+  const ofKind = [...collections.filter((c) => c.kind === kind), ...(kind === 'audio' ? openverseSources : [])]
+  const openverse = openverseSources.some((s) => s.id === collection)
   const genresOfKind = genres.filter((g) => g.kind === kind)
   const query = useDebounced(text.trim(), 400)
   const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
-  const results = useSearch({ text: query, kind, collection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined })
-  const stubs = useMemo(() => results.items.map((i) => stubFromSearch(i, kind)), [results.items, kind])
+  const results = useSearch(
+    openverse
+      ? { text: query, kind, collection, licence }
+      : { text: query, kind, collection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined },
+  )
+  const stubs = results.items
   const player = usePlayer()
   const sentinel = useRef<HTMLDivElement>(null)
 
@@ -132,17 +145,22 @@ export function HomePage() {
           </div>
           <FilterButton
             label="Collection"
-            value={collection ? collectionLabel(collection) : kind === 'audio' ? 'All audio' : 'All video'}
+            value={(collection && ofKind.find((c) => c.id === collection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
             active={!!collection}
             onClick={() => setPicking('collections')}
           />
-          <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+          {/* Openverse has no genre, year or sort filters; it has licences instead. */}
+          {openverse ? (
+            <SelectChip label="Licence" value={licence} options={LICENCE_OPTIONS} onChange={setLicence} active={licence !== 'any'} />
+          ) : (
+            <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+          )}
         </div>
       </div>
 
       <div className="flex items-center gap-2 px-4 pb-1">
-        <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')} results`}</p>
-        {sort === 'random' && (
+        <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')}${openverse && results.total >= OV_RESULT_CAP ? '+' : ''} results`}</p>
+        {!openverse && sort === 'random' && (
           <button
             type="button"
             onClick={() => setShuffle(newShuffle())}
@@ -153,17 +171,19 @@ export function HomePage() {
             <Dices className="size-4" />
           </button>
         )}
-        <SelectChip
-          label="Sort"
-          value={sort}
-          options={SORT_OPTIONS}
-          onChange={(v) => {
-            if (v === 'random') setShuffle(newShuffle())
-            setSort(v)
-          }}
-          active={sort !== 'best'}
-        />
-        <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />
+        {!openverse && (
+          <SelectChip
+            label="Sort"
+            value={sort}
+            options={SORT_OPTIONS}
+            onChange={(v) => {
+              if (v === 'random') setShuffle(newShuffle())
+              setSort(v)
+            }}
+            active={sort !== 'best'}
+          />
+        )}
+        {!openverse && <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />}
       </div>
 
       <ul>

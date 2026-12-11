@@ -29,6 +29,7 @@ export function LogSampleButton() {
           heading="Log sample"
           subject={`${track.title} · ${displayName(file)}`}
           loop={currentLoop}
+          rights={hasFiles(track) ? track.rights : undefined}
           onSave={(draft) => {
             addSample(track, file, draft)
             setOpen(false)

@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ExternalLink } from 'lucide-react'
 import { hasFiles, usePlayer } from '@/audio/player-context'
 import { usePeaks } from '@/audio/usePeaks'
 import { Artwork } from '@/components/Artwork'
@@ -54,6 +54,20 @@ export function FullPlayer({ onClose, className }: { onClose: () => void; classN
           <div className="min-w-0 flex-1">
             <h2 className="line-clamp-2 text-xl font-semibold">{track.title}</h2>
             <p className="truncate text-muted-foreground">{metaLine(track)}</p>
+            {hasFiles(track) && track.rights && (
+              <p className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                <span className={cn('shrink-0', track.rights.publicDomain && 'text-primary')}>{track.rights.licence}</span>
+                <span aria-hidden>·</span>
+                {track.rights.pageUrl ? (
+                  <a href={track.rights.pageUrl} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 hover:text-foreground">
+                    <span className="truncate">{track.rights.sourceLabel}</span>
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </a>
+                ) : (
+                  <span className="truncate">{track.rights.sourceLabel}</span>
+                )}
+              </p>
+            )}
             {files.length > 1 && file && (
               <p className="truncate text-sm text-muted-foreground">
                 {p.fileIndex + 1}/{files.length} · {displayName(file.name)}

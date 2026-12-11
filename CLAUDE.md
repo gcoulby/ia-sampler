@@ -25,7 +25,7 @@ The owner is a producer, not a casual listener. Speed of audition, saving finds,
 
 In scope:
 
-- IA audio and video only (mediatype `audio` and `movies`)
+- IA audio and video (mediatype `audio` and `movies`), plus Creative Commons audio from Openverse (Freesound and Wikimedia Commons; added 2026-12-11, see below)
 - Search, browse by collection, random crate
 - Playback with waveform scrubber (audio)
 - Saved library and sample log, stored locally
@@ -54,6 +54,26 @@ Out of scope for v1:
 - No backend. All requests go from the browser straight to archive.org.
 
 Keep dependencies minimal. Prefer the platform over a library where it is reasonable.
+
+## Other sources
+
+### Openverse (added 2026-12-11)
+
+`src/api/openverse.ts`; `src/api/sources.ts` routes loading, page links, artwork and downloads by source. Checked live:
+
+- api.openverse.org needs no key. Anonymous limits: 100 requests a minute, 1,000 a day, 20 results a page, 240 results a search (12 pages; the count shows "240+"). Search results are cached, and records seen in results are kept so playing one costs no request.
+- Tracks carry the identifier `ov:{uuid}`, so saves, the queue, the sample log, crates and backups need no changes. One file per track, named from the title and type.
+- Home: Openverse sources are a group in the Collection picker (All Openverse, Freesound, Wikimedia Commons). With one picked, Genre, Sort and Decade give way to a **Licence** select (Any, Commercial use = `license_type=commercial`, Public domain = `license=cc0,pdm`). Crates do not use Openverse: it has no random sort and caps results at 240.
+- Freesound (`cdn.freesound.org`) and Commons (`upload.wikimedia.org`) send CORS headers and answer Range requests, so playback, waveform, loops and pitched speed all work.
+- **Jamendo is left out**: its media host sends its CORS header only some of the time (its cache ignores Origin), so tracks failed at random in the CORS-mode audio element. IA's own Jamendo collection plays reliably.
+- Commons files are often Ogg, Opus, FLAC or WAV, which iOS may not play. Commons makes an MP3 copy of every audio file at `/transcoded/{path}/{file}.mp3` (checked for each type); that is what plays (`ovStreamUrl`). Download offers the original and the MP3.
+- Openverse links Freesound's MP3 **preview**, not the upload; downloads say so and link to the Freesound page for the original (needs a Freesound login).
+- The licence shows under the title in the full player, linking to the source page, and in the download and log sheets. CC0 and the Public Domain Mark start the sample log's clearance on Public domain.
+- The Library of Congress API refused requests from outside a browser (403); not pursued.
+
+### YouTube (not built)
+
+Discussed 2026-12-11; the owner will decide later. Playing needs only the official embedded player; searching needs a YouTube Data API key in the page (free quota, about 100 searches a day). Embedded playback cannot give a waveform, pitched speed, background playback on iOS or downloads (against YouTube's terms; do not build ripping).
 
 ## Internet Archive API notes
 
@@ -275,7 +295,7 @@ public/
 
 - TypeScript strict mode on.
 - Every IA response is untrusted and partial. Validate and default every field.
-- Keep IA access in `src/api` only. UI code never builds IA URLs by hand.
+- Keep IA and Openverse access in `src/api` only. UI code never builds their URLs by hand.
 - British English in all user-facing copy and comments.
 - No emojis in the UI.
 - Small commits with plain messages.

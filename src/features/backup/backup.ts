@@ -1,4 +1,5 @@
-import { thumbnailUrl, type MediaKind } from '@/api/ia'
+import type { MediaKind } from '@/api/ia'
+import { thumbnailFor } from '@/api/sources'
 import type { TrackStub } from '@/audio/player-context'
 import type { CrateRecord } from '@/features/crate/buildCrate'
 import type { CrateSpec } from '@/features/crate/seed'
@@ -43,7 +44,7 @@ function stub(o: Obj): TrackStub | null {
     creator: str(o.creator, 1000),
     year: year(o.year),
     kind: k,
-    thumbnailUrl: thumbnailUrl(identifier),
+    thumbnailUrl: thumbnailFor(identifier),
   }
 }
 

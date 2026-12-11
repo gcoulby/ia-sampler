@@ -144,10 +144,10 @@ export interface FetchProgress {
 
 /**
  * Streams a file into memory, reporting progress. A simple request with no custom headers,
- * because the dn* hosts reject CORS preflight.
+ * because IA's dn* hosts reject CORS preflight. `url` comes from `fileUrl` or `sources.ts`.
  */
-export async function fetchFileBody(identifier: string, filename: string, onProgress: (p: FetchProgress) => void, signal?: AbortSignal, expectedSize?: number): Promise<Response> {
-  const res = await fetch(fileUrl(identifier, filename), { signal })
+export async function fetchUrlBody(url: string, onProgress: (p: FetchProgress) => void, signal?: AbortSignal, expectedSize?: number): Promise<Response> {
+  const res = await fetch(url, { signal })
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`)
   const header = Number(res.headers.get('content-length'))
   const total = header > 0 ? header : expectedSize

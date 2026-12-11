@@ -22,10 +22,22 @@ export interface Track {
   /** Loop to set when the pinned file starts, as when reopening a logged sample. */
   startLoop?: { a: number; b: number }
   files: TrackFile[]
+  /** For Creative Commons sources (Openverse): the licence, so it can be shown and logged. */
+  rights?: TrackRights
+}
+
+export interface TrackRights {
+  /** Such as "CC BY-NC 4.0" or "CC0". */
+  licence: string
+  /** CC0 or the Public Domain Mark: no clearance needed. */
+  publicDomain: boolean
+  /** Where it comes from, such as Freesound, and its page there. */
+  sourceLabel: string
+  pageUrl?: string
 }
 
 /** What is known about an item before its metadata has loaded. */
-export type TrackStub = Omit<Track, 'files'>
+export type TrackStub = Omit<Track, 'files' | 'rights'>
 
 export interface PlayerState {
   track: TrackStub | Track | null
