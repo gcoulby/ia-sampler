@@ -77,7 +77,7 @@ Dig makes requests only to archive.org, and to Openverse (api.openverse.org) wit
 
 ## A note on rights
 
-The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Dig's clearance field helps you keep track; it does not tell you whether something is cleared.
+The Internet Archive hosts material under many different terms. Some of it is public domain, but much of it is not, even when it is free to stream. Check the rights before you release anything that uses a sample. Freesound and Wikimedia Commons sounds show their Creative Commons licence: many do not allow commercial use (NC) or changes (ND), and most ask for credit (BY). Dig's clearance field helps you keep track; it does not tell you whether something is cleared.
 
 Dig is an independent project and is not affiliated with the Internet Archive. Please support them at [archive.org/donate](https://archive.org/donate).
 
