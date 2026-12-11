@@ -22,9 +22,8 @@ export const OV_PAGE_SIZE = 20
 
 /** Choices in the Collection picker. `source` is Openverse's own name (comma-separated for several). */
 export const openverseSources = [
-  { id: 'ov:all', label: 'All Openverse', kind: 'audio' as const, group: 'Openverse (Creative Commons)', source: 'freesound,wikimedia_audio' },
-  { id: 'ov:freesound', label: 'Freesound', kind: 'audio' as const, group: 'Openverse (Creative Commons)', source: 'freesound' },
-  { id: 'ov:wikimedia_audio', label: 'Wikimedia Commons', kind: 'audio' as const, group: 'Openverse (Creative Commons)', source: 'wikimedia_audio' },
+  { id: 'ov:freesound', label: 'Freesound', short: 'Freesound', source: 'freesound' },
+  { id: 'ov:wikimedia_audio', label: 'Wikimedia Commons', short: 'Wikimedia', source: 'wikimedia_audio' },
 ]
 
 /** any: every licence; commercial: may be used commercially; free: public domain (CC0 or the Public Domain Mark). */

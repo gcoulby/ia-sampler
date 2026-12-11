@@ -38,7 +38,9 @@ const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `
 export function HomePage() {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<MediaKind>('audio')
-  const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
+  // Internet Archive, or one of the Openverse sources (Creative Commons audio).
+  const [source, setSource] = useState<string>('ia')
+  const [iaCollection, setCollection] = useState<string | undefined>(collections[0]?.id)
   const [genre, setGenre] = useState<string | undefined>()
   const [decade, setDecade] = useState('any')
   // Until a sort is picked, browsing shuffles (so Home is different each time the app opens) and a search ranks by best match.
@@ -47,9 +49,11 @@ export function HomePage() {
   const [shuffle, setShuffle] = useState(newShuffle)
   const [picking, setPicking] = useState<'collections' | 'genres' | null>(null)
   const [licence, setLicence] = useState<LicenceFilter>('any')
-  // Openverse (Creative Commons audio) sits in the same picker, after IA's collections.
-  const ofKind = [...collections.filter((c) => c.kind === kind), ...(kind === 'audio' ? openverseSources : [])]
-  const openverse = openverseSources.some((s) => s.id === collection)
+  const ofKind = collections.filter((c) => c.kind === kind)
+  const ovSource = openverseSources.find((s) => s.id === source)
+  const openverse = !!ovSource
+  // Openverse searches go through useSearch as a collection id; it routes them.
+  const collection = ovSource ? ovSource.id : iaCollection
   const genresOfKind = genres.filter((g) => g.kind === kind)
   const query = useDebounced(text.trim(), 400)
   const sort: Sort = sortPick ?? (query ? 'best' : 'random')
@@ -58,7 +62,7 @@ export function HomePage() {
   const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
   const results = useSearch(
     openverse
-      ? { text: query, kind, collection, licence }
+      ? { text: query, kind: 'audio', collection, licence }
       : { text: query, kind, collection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined },
   )
   const stubs = results.items
@@ -98,8 +102,8 @@ export function HomePage() {
         <PickerSheet
           title="Collections"
           list={ofKind}
-          isOn={(id) => id === collection}
-          any={{ label: kind === 'audio' ? 'All audio' : 'All video', on: !collection, onPick: () => pickCollection(undefined) }}
+          isOn={(id) => id === iaCollection}
+          any={{ label: kind === 'audio' ? 'All audio' : 'All video', on: !iaCollection, onPick: () => pickCollection(undefined) }}
           onPick={pickCollection}
           onClose={() => setPicking(null)}
         />
@@ -121,7 +125,7 @@ export function HomePage() {
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Search the Internet Archive"
+            placeholder={`Search ${ovSource ? ovSource.label : 'the Internet Archive'}`}
             enterKeyHint="search"
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
@@ -132,33 +136,61 @@ export function HomePage() {
           )}
         </label>
 
+        <div role="radiogroup" aria-label="Source" className="flex rounded-lg bg-card p-0.5 sm:w-fit">
+          {[{ id: 'ia', short: 'Archive', label: 'Internet Archive' }, ...openverseSources].map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={source === s.id}
+              aria-label={s.label}
+              onClick={() => setSource(s.id)}
+              className={cn(
+                'h-9 flex-auto rounded-md px-2 text-sm font-medium whitespace-nowrap sm:px-4',
+                source === s.id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {s.id === 'ia' ? (
+                <>
+                  <span className="max-[359px]:hidden">Internet Archive</span>
+                  <span className="min-[360px]:hidden">Archive</span>
+                </>
+              ) : (
+                s.short
+              )}
+            </button>
+          ))}
+        </div>
+
         {/* Filters wrap onto a second line rather than scrolling sideways. */}
         <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Media" className="flex shrink-0 rounded-full bg-card p-0.5">
-            {(['audio', 'movies'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={kind === k}
-                onClick={() => switchKind(k)}
-                className={cn('h-8 rounded-full px-3.5 text-sm font-medium', kind === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
-              >
-                {k === 'audio' ? 'Audio' : 'Video'}
-              </button>
-            ))}
-          </div>
-          <FilterButton
-            label="Collection"
-            value={(collection && ofKind.find((c) => c.id === collection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
-            active={!!collection}
-            onClick={() => setPicking('collections')}
-          />
-          {/* Openverse has no genre, year or sort filters; it has licences instead. */}
+          {/* Openverse has no collection, genre, year or sort filters; it has licences instead. */}
           {openverse ? (
             <SelectChip label="Licence" value={licence} options={LICENCE_OPTIONS} onChange={setLicence} active={licence !== 'any'} />
           ) : (
-            <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+            <>
+              <div role="radiogroup" aria-label="Media" className="flex shrink-0 rounded-full bg-card p-0.5">
+                {(['audio', 'movies'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    onClick={() => switchKind(k)}
+                    className={cn('h-8 rounded-full px-3.5 text-sm font-medium', kind === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+                  >
+                    {k === 'audio' ? 'Audio' : 'Video'}
+                  </button>
+                ))}
+              </div>
+              <FilterButton
+                label="Collection"
+                value={(iaCollection && ofKind.find((c) => c.id === iaCollection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
+                active={!!iaCollection}
+                onClick={() => setPicking('collections')}
+              />
+              <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+            </>
           )}
         </div>
       </div>
@@ -170,16 +202,16 @@ export function HomePage() {
               {suggestions.seed ? <>More like <span className="text-primary">{suggestions.seed.title}</span></> : 'More like your library'}
             </h2>
             {suggestions.canChange && (
-            <button
-              type="button"
-              onClick={suggestions.another}
-              disabled={suggestions.loading}
-              aria-label="Suggest something else"
-              title="Suggest something else"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card hover:bg-muted disabled:opacity-50"
-            >
-              <Dices className="size-4" />
-            </button>
+              <button
+                type="button"
+                onClick={suggestions.another}
+                disabled={suggestions.loading}
+                aria-label="Suggest something else"
+                title="Suggest something else"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card hover:bg-muted disabled:opacity-50"
+              >
+                <Dices className="size-4" />
+              </button>
             )}
           </div>
           <ul>
