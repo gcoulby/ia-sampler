@@ -51,7 +51,7 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
         {plural(saved.length, 'save')}, {plural(samples.length, 'sample log entry', 'sample log entries')}, {plural(crates.length, 'crate')}
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <button type="button" onClick={exportAll} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground">
+        <button type="button" onClick={exportAll} className="flex h-11 shrink-0 items-center sm:flex-1 justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground">
           <Download className="size-5" />
           Export
         </button>
@@ -59,7 +59,7 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={() => input.current?.click()}
           disabled={busy}
-          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-background font-semibold disabled:opacity-60"
+          className="flex h-11 shrink-0 items-center sm:flex-1 justify-center gap-2 rounded-full bg-background font-semibold disabled:opacity-60"
         >
           <Upload className="size-5" />
           {busy ? 'Importing…' : 'Import'}

@@ -5,21 +5,19 @@ export interface Collection {
   label: string
   kind: MediaKind
   group: string
-  /** Shown in the chip strips; the rest are one tap away under "More". */
-  featured?: boolean
 }
 
 /**
- * Shortcut chips, first one is the default. These are shortcuts, not limits: "All" searches
+ * Collections to filter by, first one is the default. These are shortcuts, not limits: "All" searches
  * every audio or video item on IA. Each was checked on 2026-12-09: it exists, holds items of
  * its kind, and a random sample of items had public, playable files. Tune after use.
  */
 export const collections: Collection[] = [
   // Audio
-  { id: 'the-vinyl-box', label: 'The Vinyl Box', kind: 'audio', group: 'Records', featured: true },
-  { id: 'album_recordings', label: 'LP Records', kind: 'audio', group: 'Records', featured: true },
-  { id: 'unlockedrecordings', label: 'Unlocked Recordings', kind: 'audio', group: 'Records', featured: true },
-  { id: '78rpm', label: '78 RPM', kind: 'audio', group: 'Records', featured: true },
+  { id: 'the-vinyl-box', label: 'The Vinyl Box', kind: 'audio', group: 'Records' },
+  { id: 'album_recordings', label: 'LP Records', kind: 'audio', group: 'Records' },
+  { id: 'unlockedrecordings', label: 'Unlocked Recordings', kind: 'audio', group: 'Records' },
+  { id: '78rpm', label: '78 RPM', kind: 'audio', group: 'Records' },
   { id: 'georgeblood', label: 'George Blood 78s', kind: 'audio', group: 'Records' },
   { id: '78rpm_bostonpubliclibrary', label: 'Boston 78s', kind: 'audio', group: 'Records' },
   { id: 'vinyl_bostonpubliclibrary', label: 'Boston LPs', kind: 'audio', group: 'Records' },
@@ -32,8 +30,8 @@ export const collections: Collection[] = [
   { id: 'recycledrecords', label: 'Recycled Records', kind: 'audio', group: 'Records' },
   { id: 'archiveofcontemporarymusic', label: 'ARChive of Contemporary Music', kind: 'audio', group: 'Records' },
 
-  { id: 'hiphopmixtapes', label: 'Hip Hop Mixtapes', kind: 'audio', group: 'Tapes', featured: true },
-  { id: 'cassettetapes', label: 'Cassettes', kind: 'audio', group: 'Tapes', featured: true },
+  { id: 'hiphopmixtapes', label: 'Hip Hop Mixtapes', kind: 'audio', group: 'Tapes' },
+  { id: 'cassettetapes', label: 'Cassettes', kind: 'audio', group: 'Tapes' },
   { id: 'cassettetaperecordings', label: 'Unlabelled Cassettes', kind: 'audio', group: 'Tapes' },
   { id: 'teamdirtysouth', label: 'Dirty South Mixtapes', kind: 'audio', group: 'Tapes' },
   { id: 'spanish-speaking-hip-hop', label: 'Hispanic Hip Hop', kind: 'audio', group: 'Tapes' },
@@ -44,7 +42,7 @@ export const collections: Collection[] = [
   { id: 'vaporwave', label: 'Vaporwave', kind: 'audio', group: 'Styles' },
   { id: 'etree', label: 'Live Music Archive', kind: 'audio', group: 'Styles' },
 
-  { id: 'oldtimeradio', label: 'Old Time Radio', kind: 'audio', group: 'Radio and spoken word', featured: true },
+  { id: 'oldtimeradio', label: 'Old Time Radio', kind: 'audio', group: 'Radio and spoken word' },
   { id: 'pacifica_radio_archives', label: 'Pacifica Radio', kind: 'audio', group: 'Radio and spoken word' },
   { id: 'airchecks', label: 'Airchecks', kind: 'audio', group: 'Radio and spoken word' },
   { id: 'librivoxaudio', label: 'LibriVox', kind: 'audio', group: 'Radio and spoken word' },
@@ -60,20 +58,20 @@ export const collections: Collection[] = [
   { id: 'opensource_audio', label: 'Community Audio', kind: 'audio', group: 'Free music' },
 
   // Video
-  { id: 'prelinger', label: 'Prelinger', kind: 'movies', group: 'Archive film', featured: true },
-  { id: 'ephemera', label: 'Ephemeral Films', kind: 'movies', group: 'Archive film', featured: true },
+  { id: 'prelinger', label: 'Prelinger', kind: 'movies', group: 'Archive film' },
+  { id: 'ephemera', label: 'Ephemeral Films', kind: 'movies', group: 'Archive film' },
   { id: 'educationalfilms', label: 'Educational Films', kind: 'movies', group: 'Archive film' },
   { id: 'home_movies', label: 'Home Movies', kind: 'movies', group: 'Archive film' },
   { id: 'stock_footage', label: 'Stock Footage', kind: 'movies', group: 'Archive film' },
   { id: 'universal_newsreels', label: 'Universal Newsreels', kind: 'movies', group: 'Archive film' },
   { id: 'nasa', label: 'NASA', kind: 'movies', group: 'Archive film' },
 
-  { id: 'classic_tv_commercials', label: 'TV Commercials', kind: 'movies', group: 'TV and adverts', featured: true },
+  { id: 'classic_tv_commercials', label: 'TV Commercials', kind: 'movies', group: 'TV and adverts' },
   { id: 'adviews', label: 'AdViews', kind: 'movies', group: 'TV and adverts' },
   { id: 'classic_tv', label: 'Classic TV', kind: 'movies', group: 'TV and adverts' },
   { id: 'sports', label: 'Sports', kind: 'movies', group: 'TV and adverts' },
 
-  { id: 'feature_films', label: 'Feature Films', kind: 'movies', group: 'Films and cartoons', featured: true },
+  { id: 'feature_films', label: 'Feature Films', kind: 'movies', group: 'Films and cartoons' },
   { id: 'SciFi_Horror', label: 'Sci-Fi and Horror', kind: 'movies', group: 'Films and cartoons' },
   { id: 'silent_films', label: 'Silent Films', kind: 'movies', group: 'Films and cartoons' },
   { id: 'animationandcartoons', label: 'Animation', kind: 'movies', group: 'Films and cartoons' },
@@ -87,12 +85,6 @@ export const collections: Collection[] = [
 export const mediatypeFor = (kind: MediaKind, collection?: string) => (collection === 'etree' ? 'etree' : kind)
 
 export const collectionLabel = (id: string) => collections.find((c) => c.id === id)?.label ?? id
-
-/** The chips for a strip: anything selected from under "More" first, so it is in view, then the featured ones. */
-export const stripCollections = <T extends { id: string; featured?: boolean }>(list: T[], selected: readonly string[]) => [
-  ...list.filter((c) => !c.featured && selected.includes(c.id)),
-  ...list.filter((c) => c.featured),
-]
 
 /** Collections (or genres) in their groups, in list order. */
 export function groupCollections<T extends { group: string }>(list: T[]) {

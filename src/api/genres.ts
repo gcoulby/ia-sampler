@@ -9,7 +9,6 @@ export interface Genre {
   terms: string
   /** Keep LibriVox audiobooks out: their subjects ("comedy", "march", "house") swamp music genres. */
   music?: boolean
-  featured?: boolean
 }
 
 /**
@@ -19,19 +18,19 @@ export interface Genre {
  */
 export const genres: Genre[] = [
   // Audio
-  { id: 'funk', label: 'Funk', kind: 'audio', group: 'Funk and soul', terms: 'funk', music: true, featured: true },
-  { id: 'soul', label: 'Soul', kind: 'audio', group: 'Funk and soul', terms: 'soul OR "rhythm & blues" OR "rhythm and blues" OR "r&b"', music: true, featured: true },
+  { id: 'funk', label: 'Funk', kind: 'audio', group: 'Funk and soul', terms: 'funk', music: true },
+  { id: 'soul', label: 'Soul', kind: 'audio', group: 'Funk and soul', terms: 'soul OR "rhythm & blues" OR "rhythm and blues" OR "r&b"', music: true },
   { id: 'disco', label: 'Disco', kind: 'audio', group: 'Funk and soul', terms: 'disco', music: true },
   { id: 'gospel', label: 'Gospel', kind: 'audio', group: 'Funk and soul', terms: 'gospel', music: true },
   { id: 'blues', label: 'Blues', kind: 'audio', group: 'Funk and soul', terms: 'blues', music: true },
 
-  { id: 'jazz', label: 'Jazz', kind: 'audio', group: 'Jazz and swing', terms: 'jazz OR bop OR bebop OR dixieland OR swing', music: true, featured: true },
+  { id: 'jazz', label: 'Jazz', kind: 'audio', group: 'Jazz and swing', terms: 'jazz OR bop OR bebop OR dixieland OR swing', music: true },
   { id: 'big-band', label: 'Big band', kind: 'audio', group: 'Jazz and swing', terms: '"big band" OR "dance band"', music: true },
   { id: 'ragtime', label: 'Ragtime', kind: 'audio', group: 'Jazz and swing', terms: 'ragtime', music: true },
 
-  { id: 'hip-hop', label: 'Hip hop', kind: 'audio', group: 'Hip hop and electronic', terms: '"hip hop" OR "hip-hop" OR hiphop OR rap', music: true, featured: true },
-  { id: 'breaks', label: 'Breaks', kind: 'audio', group: 'Hip hop and electronic', terms: 'breakbeat OR breaks OR "break beat"', music: true, featured: true },
-  { id: 'electronic', label: 'Electronic', kind: 'audio', group: 'Hip hop and electronic', terms: 'electronic OR electronica OR synth OR synthpop', music: true, featured: true },
+  { id: 'hip-hop', label: 'Hip hop', kind: 'audio', group: 'Hip hop and electronic', terms: '"hip hop" OR "hip-hop" OR hiphop OR rap', music: true },
+  { id: 'breaks', label: 'Breaks', kind: 'audio', group: 'Hip hop and electronic', terms: 'breakbeat OR breaks OR "break beat"', music: true },
+  { id: 'electronic', label: 'Electronic', kind: 'audio', group: 'Hip hop and electronic', terms: 'electronic OR electronica OR synth OR synthpop', music: true },
   { id: 'house', label: 'House', kind: 'audio', group: 'Hip hop and electronic', terms: '"house music" OR "deep house" OR "acid house" OR "tech house" OR "chicago house"', music: true },
   { id: 'techno', label: 'Techno', kind: 'audio', group: 'Hip hop and electronic', terms: 'techno', music: true },
   { id: 'dnb', label: 'Drum and bass', kind: 'audio', group: 'Hip hop and electronic', terms: '"drum and bass" OR "drum & bass" OR jungle', music: true },
@@ -40,16 +39,16 @@ export const genres: Genre[] = [
   { id: 'chiptune', label: 'Chiptune', kind: 'audio', group: 'Hip hop and electronic', terms: 'chiptune OR "8-bit" OR 8bit OR "video game"', music: true },
 
   { id: 'rock', label: 'Rock', kind: 'audio', group: 'Rock, pop and folk', terms: 'rock', music: true },
-  { id: 'psych', label: 'Psychedelic', kind: 'audio', group: 'Rock, pop and folk', terms: 'psychedelic OR psych', music: true, featured: true },
+  { id: 'psych', label: 'Psychedelic', kind: 'audio', group: 'Rock, pop and folk', terms: 'psychedelic OR psych', music: true },
   { id: 'pop', label: 'Pop', kind: 'audio', group: 'Rock, pop and folk', terms: 'pop', music: true },
   { id: 'punk', label: 'Punk', kind: 'audio', group: 'Rock, pop and folk', terms: 'punk', music: true },
   { id: 'metal', label: 'Metal', kind: 'audio', group: 'Rock, pop and folk', terms: 'metal', music: true },
   { id: 'country', label: 'Country', kind: 'audio', group: 'Rock, pop and folk', terms: 'country OR bluegrass OR "country music" OR honky-tonk', music: true },
   { id: 'folk', label: 'Folk', kind: 'audio', group: 'Rock, pop and folk', terms: 'folk OR "folk music"', music: true },
 
-  { id: 'latin', label: 'Latin', kind: 'audio', group: 'World', terms: 'latin OR salsa OR mambo OR "cha-cha" OR cumbia OR bossa', music: true, featured: true },
+  { id: 'latin', label: 'Latin', kind: 'audio', group: 'World', terms: 'latin OR salsa OR mambo OR "cha-cha" OR cumbia OR bossa', music: true },
   { id: 'brazilian', label: 'Brazilian', kind: 'audio', group: 'World', terms: 'brazil OR brazilian OR samba OR "bossa nova"', music: true },
-  { id: 'reggae', label: 'Reggae and dub', kind: 'audio', group: 'World', terms: 'reggae OR dub OR ska OR rocksteady', music: true, featured: true },
+  { id: 'reggae', label: 'Reggae and dub', kind: 'audio', group: 'World', terms: 'reggae OR dub OR ska OR rocksteady', music: true },
   { id: 'african', label: 'African', kind: 'audio', group: 'World', terms: 'afrobeat OR afrobeats OR highlife OR "african music" OR juju OR soukous OR mbalax', music: true },
   { id: 'caribbean', label: 'Caribbean', kind: 'audio', group: 'World', terms: 'calypso OR caribbean OR soca', music: true },
   { id: 'indian', label: 'Indian', kind: 'audio', group: 'World', terms: 'indian OR bollywood OR hindustani OR carnatic', music: true },
@@ -57,9 +56,9 @@ export const genres: Genre[] = [
   { id: 'polka', label: 'Polka', kind: 'audio', group: 'World', terms: 'polka', music: true },
   { id: 'world', label: 'World', kind: 'audio', group: 'World', terms: '"world music" OR ethnic OR "folk, world" OR "ethnic music"', music: true },
 
-  { id: 'library', label: 'Library music', kind: 'audio', group: 'Library and screen', terms: '"library music" OR "production music" OR "stock music"', music: true, featured: true },
-  { id: 'soundtrack', label: 'Soundtrack', kind: 'audio', group: 'Library and screen', terms: 'soundtrack OR "stage & screen" OR "film music" OR "film score"', music: true, featured: true },
-  { id: 'exotica', label: 'Exotica and lounge', kind: 'audio', group: 'Library and screen', terms: 'exotica OR "space-age" OR "space age" OR lounge', music: true, featured: true },
+  { id: 'library', label: 'Library music', kind: 'audio', group: 'Library and screen', terms: '"library music" OR "production music" OR "stock music"', music: true },
+  { id: 'soundtrack', label: 'Soundtrack', kind: 'audio', group: 'Library and screen', terms: 'soundtrack OR "stage & screen" OR "film music" OR "film score"', music: true },
+  { id: 'exotica', label: 'Exotica and lounge', kind: 'audio', group: 'Library and screen', terms: 'exotica OR "space-age" OR "space age" OR lounge', music: true },
   { id: 'easy', label: 'Easy listening', kind: 'audio', group: 'Library and screen', terms: '"easy listening" OR "mood music" OR muzak', music: true },
   { id: 'classical', label: 'Classical', kind: 'audio', group: 'Library and screen', terms: 'classical OR baroque OR romantic OR orchestral', music: true },
   { id: 'opera', label: 'Opera', kind: 'audio', group: 'Library and screen', terms: 'opera OR operetta', music: true },
@@ -76,11 +75,11 @@ export const genres: Genre[] = [
   { id: 'christmas', label: 'Christmas', kind: 'audio', group: 'Spoken and sound', terms: 'christmas', music: true },
 
   // Video
-  { id: 'v-cartoons', label: 'Cartoons', kind: 'movies', group: 'Genres', terms: 'cartoon OR cartoons OR animation OR animated', featured: true },
-  { id: 'v-documentary', label: 'Documentary', kind: 'movies', group: 'Genres', terms: 'documentary', featured: true },
-  { id: 'v-horror', label: 'Horror', kind: 'movies', group: 'Genres', terms: 'horror', featured: true },
-  { id: 'v-scifi', label: 'Sci-fi', kind: 'movies', group: 'Genres', terms: '"science fiction" OR "sci-fi" OR scifi', featured: true },
-  { id: 'v-commercials', label: 'Commercials', kind: 'movies', group: 'Genres', terms: 'commercial OR commercials OR advertisement OR advertising', featured: true },
+  { id: 'v-cartoons', label: 'Cartoons', kind: 'movies', group: 'Genres', terms: 'cartoon OR cartoons OR animation OR animated' },
+  { id: 'v-documentary', label: 'Documentary', kind: 'movies', group: 'Genres', terms: 'documentary' },
+  { id: 'v-horror', label: 'Horror', kind: 'movies', group: 'Genres', terms: 'horror' },
+  { id: 'v-scifi', label: 'Sci-fi', kind: 'movies', group: 'Genres', terms: '"science fiction" OR "sci-fi" OR scifi' },
+  { id: 'v-commercials', label: 'Commercials', kind: 'movies', group: 'Genres', terms: 'commercial OR commercials OR advertisement OR advertising' },
   { id: 'v-newsreel', label: 'Newsreels', kind: 'movies', group: 'Genres', terms: 'newsreel OR newsreels' },
   { id: 'v-educational', label: 'Educational', kind: 'movies', group: 'Genres', terms: 'educational OR "social guidance" OR instructional' },
   { id: 'v-industrial', label: 'Industrial films', kind: 'movies', group: 'Genres', terms: 'industrial OR "sponsored film" OR "industrial film"' },

@@ -63,14 +63,14 @@ Verify each of these against live responses before building on them. Do not trus
 - Item metadata (file list, derivatives): `https://archive.org/metadata/{identifier}`
 - File download or stream: `https://archive.org/download/{identifier}/{filename}`
 - Thumbnail: `https://archive.org/services/img/{identifier}`
-- Collection chips live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. Chips are shortcuts only: the app must keep working across the whole archive ("All").
+- Collections live in `src/api/collections.ts`. **`the-vinyl-box` is the owner's most important collection** (about 1,120 audio items, mostly FLAC vinyl rips with VBR MP3 derivatives) and is the default. They are shortcuts only: the app must keep working across the whole archive ("All audio", "All video").
 - About 40 collections (2026-12-09), each with a `group` (Records, Tapes, Styles, Radio and spoken word, Sounds, Free music; Archive film, TV and adverts, Films and cartoons). Each was checked live: it exists, holds items of its kind, and a random sample of its items had public, playable files. Collections whose samples had no playable files (NASA audio, radio promos, German vinyl) were left out. `album_recordings` (LP Records, ~32k) is the parent of the `vinyl_*` LP collections.
 - More added the same day: Edison, Australian (NFSA) and Bowling Green 78s, Bop Street and Recycled Records, the ARChive of Contemporary Music, Dirty South and Hispanic hip hop tapes, Vaporwave, Airchecks, the Radio Aporee sound map, Universal Newsreels, NASA and Sports.
-- The **Live Music Archive** (`etree`, ~300k concerts) is mediatype `etree`, not `audio` (`mediatypeFor` in `collections.ts`). It is reached only through its own chip, so it does not swamp "All".
+- The **Live Music Archive** (`etree`, ~300k concerts) is mediatype `etree`, not `audio` (`mediatypeFor` in `collections.ts`). It is reached only by picking it, so it does not swamp "All".
 - **Genres** (`src/api/genres.ts`, ~50 audio, 15 video) filter on IA's free-text `subject` field. The LP collections use Discogs-style tags ("funk / soul", "stage & screen"), so each genre is an OR of terms, checked live for counts and top results. Music genres add `AND NOT collection:librivoxaudio`, because LibriVox subjects ("comedy", "march", "house") swamp them. Coverage is uneven: a genre narrows, it never finds everything. Notable: about 2,700 78s are tagged "Library Music" (KPM and others).
-- Home: the collection strip, then a genre strip (featured genres plus More), then Sort (Best match, Most played, Newly added, Oldest, Newest) and Decade selects on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first.
-- Dig: a Genre select beside the decades. It is stored in the crate spec and applies to the crate's collections of its own kind.
-- Chips marked `featured` show in the strips on Home and Dig, followed by a "More" chip that opens `CollectionSheet` with every collection in its groups (one pick on Home, several on Dig). A collection picked from the sheet joins the start of the strip so it stays in view. On Dig the strip takes up picks only when the sheet closes.
+- Home: a row of filters that wraps onto a second line rather than scrolling sideways: Audio/Video, Collection and Genre. Sort (Best match, Most played, Newly added, Oldest, Newest) and Decade selects sit on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first.
+- Dig: Collections (a filter button, several picks), then Genre and Decade selects. It is stored in the crate spec and applies to the crate's collections of its own kind.
+- **No horizontally scrolling chip strips for filters** (the owner found them awkward on phone and desktop). A filter is a pill showing its value (`FilterButton`) that opens `PickerSheet`: every option in its groups, with a find box (one pick on Home, several on Dig, with a sticky Done). Short lists (sort, decade, the Dig genre) are native selects (`SelectChip`), so phones get their own picker.
 - Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
 - IA's precomputed "Columbia Peaks" (`.afpk`) files are served without CORS and use an undocumented format, so they cannot replace decoding the MP3 for waveforms.
 - Prefer the VBR MP3 derivative for streaming and waveform generation. Offer the original (often FLAC, WAV or 78 rip) only on download.
@@ -103,7 +103,7 @@ Known risks to test early:
 
 ### 1. Home and search
 
-- Single search box, audio/video toggle, collection chips.
+- Single search box, audio/video toggle, collection and genre filters.
 - Results as a compact list: small artwork, title, creator, year, duration if known.
 - Tapping a result starts playback immediately. No intermediate detail page.
 
@@ -116,7 +116,7 @@ Known risks to test early:
 
 As built (step 6):
 
-- Choices: any of the collection chips (at least one) and an optional decade. They are kept in localStorage. A crate is 16 records.
+- Choices: any of the collections (at least one), an optional genre and an optional decade. They are kept in localStorage. A crate is 16 records.
 - `src/features/crate/seed.ts` (pure, tested):
   1. mulberry32 is seeded from a random 32-bit seed (shown in base 36, such as `at104a`).
   2. For each slot it picks a collection, with equal weight so the Vinyl Box is not drowned by 78rpm.
@@ -220,7 +220,7 @@ As built (step 9):
 
 - Name **Dig**, wordmark "Dig." (Geist Bold, capital D, amber full stop). Tagline: "Crate digging for samples on the Internet Archive." The mark is a record lifted out of a crate. Colours: amber `#f4a72a`, ink `#141414`, vinyl `#050505`.
 - The sources are in `brand/`: `mark.svg` and `og.html` (the social image). The app icon is `public/icons/icon.svg`. `pnpm brand` (`scripts/render-brand.mjs`, which drives a local Chrome over CDP with no dependencies) re-renders the icon PNGs and `public/og.png`.
-- The favicon and `components/Logo.tsx` are simplified drawings for small sizes. Keep them in step with the mark by hand. The favicon is the record alone on amber, because at tab size the record over the crate reads as a padlock.
+- Every place the mark appears uses the same design: a black record, and a dark crate with an amber edge. The app icon puts it on amber, and `brand/mark.svg` (used in `og.png`) leaves the background out. The favicon and the in-app logo (`components/Logo.tsx`) are one small drawing, the record alone on an amber tile, because at small sizes the record over the crate reads as a padlock. Keep them in step by hand: change one, change them all.
 - Social tags in `index.html` use `%VITE_SITE_URL%` from `.env` (the Pages URL), because Open Graph needs absolute URLs.
 - After changing icons, bump the cache names in `public/sw.js`. iOS only refreshes a home-screen icon when the app is added again.
 - Deploy: `.github/workflows/pages.yml` lints, tests, builds and deploys on push to `main`. Pull requests only build. Pages source is "GitHub Actions"; the site is https://gcoulby.github.io/ia-sampler/.
