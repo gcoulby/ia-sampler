@@ -1,3 +1,4 @@
+import { openverseSources } from '@/api/openverse'
 import type { MediaKind } from '@/api/parse'
 
 export interface Collection {
@@ -90,8 +91,11 @@ export const everything: Collection[] = [
   { id: 'all:movies', label: 'All video', kind: 'movies', group: 'Everything' },
 ]
 
-/** What a crate can draw from: everything, then every collection. */
-export const crateSources: Collection[] = [...everything, ...collections]
+/** Creative Commons audio through Openverse, as crate sources. */
+export const openverseCrateSources: Collection[] = openverseSources.map((o) => ({ id: o.id, label: o.label, kind: 'audio', group: 'Creative Commons (Openverse)' }))
+
+/** What a crate can draw from: everything, every collection, then the Openverse sources. */
+export const crateSources: Collection[] = [...everything, ...collections, ...openverseCrateSources]
 
 /** The search filter for a crate source: no collection for the "everything" ones. */
 export const sourceCollection = (id: string) => (everything.some((e) => e.id === id) ? undefined : id)

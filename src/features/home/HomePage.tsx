@@ -1,4 +1,4 @@
-import { Dices, Search, X } from 'lucide-react'
+import { ChevronDown, Dices, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { collections } from '@/api/collections'
 import { openverseSources, OV_RESULT_CAP, type LicenceFilter } from '@/api/openverse'
@@ -12,7 +12,7 @@ import { SaveToggle } from '@/features/library/SaveButton'
 import { metaLine } from '@/features/player/names'
 import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
-import { useSearch } from './useSearch'
+import { useSearch, type SourceId } from './useSearch'
 import { useSuggestions } from './useSuggestions'
 
 type Sort = Exclude<SortOrder, 'identifier'>
@@ -31,6 +31,12 @@ const LICENCE_OPTIONS = [
   ['free', 'Public domain'],
 ] as const satisfies readonly (readonly [LicenceFilter, string])[]
 
+const SOURCE_OPTIONS = [
+  ['all', 'All sources'],
+  ['ia', 'Internet Archive'],
+  ...openverseSources.map((s) => [s.id, s.label] as const),
+] as const satisfies readonly (readonly [SourceId, string])[]
+
 const newShuffle = () => Math.floor(Math.random() * 2 ** 32).toString(36)
 
 const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `${d}s`] as const)] as const
@@ -38,8 +44,8 @@ const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `
 export function HomePage() {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<MediaKind>('audio')
-  // Internet Archive, or one of the Openverse sources (Creative Commons audio).
-  const [source, setSource] = useState<string>('ia')
+  // Everything, the Internet Archive, or one of the Openverse sources (Creative Commons audio).
+  const [source, setSource] = useState<SourceId>('ia')
   const [iaCollection, setCollection] = useState<string | undefined>(collections[0]?.id)
   const [genre, setGenre] = useState<string | undefined>()
   const [decade, setDecade] = useState('any')
@@ -52,19 +58,22 @@ export function HomePage() {
   const ofKind = collections.filter((c) => c.kind === kind)
   const ovSource = openverseSources.find((s) => s.id === source)
   const openverse = !!ovSource
-  // Openverse searches go through useSearch as a collection id; it routes them.
-  const collection = ovSource ? ovSource.id : iaCollection
+  const archiveOnly = source === 'ia'
   const genresOfKind = genres.filter((g) => g.kind === kind)
   const query = useDebounced(text.trim(), 400)
   const sort: Sort = sortPick ?? (query ? 'best' : 'random')
   const browsing = !query && !openverse
   const suggestions = useSuggestions(browsing)
   const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
+  // The shuffle key also deals the word an Openverse browse searches (see `dealtTerm`).
   const results = useSearch(
     openverse
-      ? { text: query, kind: 'audio', collection, licence }
-      : { text: query, kind, collection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined },
+      ? { source, text: query, kind: 'audio', licence, shuffle }
+      : archiveOnly
+        ? { source, text: query, kind, collection: iaCollection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined }
+        : { source, text: query, kind, collection: iaCollection, sort, shuffle },
   )
+  const canShuffle = openverse ? !query : sort === 'random' || (source === 'all' && !query && kind === 'audio')
   const stubs = results.items
   const player = usePlayer()
   const sentinel = useRef<HTMLDivElement>(null)
@@ -125,7 +134,7 @@ export function HomePage() {
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`Search ${ovSource ? ovSource.label : 'the Internet Archive'}`}
+            placeholder={`Search ${ovSource ? ovSource.label : archiveOnly ? 'the Internet Archive' : 'everything'}`}
             enterKeyHint="search"
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
@@ -136,35 +145,27 @@ export function HomePage() {
           )}
         </label>
 
-        <div role="radiogroup" aria-label="Source" className="flex rounded-lg bg-card p-0.5 sm:w-fit">
-          {[{ id: 'ia', short: 'Archive', label: 'Internet Archive' }, ...openverseSources].map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={source === s.id}
-              aria-label={s.label}
-              onClick={() => setSource(s.id)}
-              className={cn(
-                'h-9 flex-auto rounded-md px-2 text-sm font-medium whitespace-nowrap sm:px-4',
-                source === s.id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {s.id === 'ia' ? (
-                <>
-                  <span className="max-[359px]:hidden">Internet Archive</span>
-                  <span className="min-[360px]:hidden">Archive</span>
-                </>
-              ) : (
-                s.short
-              )}
-            </button>
-          ))}
-        </div>
+        {/* A native select: phones get their own picker, and it leaves room for more sources. */}
+        <label className="relative flex h-9 w-fit max-w-full items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Source</span>
+          <select
+            value={source}
+            onChange={(e) => setSource(e.target.value as SourceId)}
+            className="h-full cursor-pointer appearance-none rounded-md bg-transparent pr-6 font-semibold outline-none [field-sizing:content] focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {SOURCE_OPTIONS.map(([v, label]) => (
+              <option key={v} value={v} className="bg-background font-normal text-foreground">
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-0 size-4 opacity-70" />
+        </label>
 
         {/* Filters wrap onto a second line rather than scrolling sideways. */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Openverse has no collection, genre, year or sort filters; it has licences instead. */}
+          {/* Openverse has no collection, genre, year or sort filters; it has licences instead. Genre and
+              decade exist only on the archive, so "All sources" leaves them out. */}
           {openverse ? (
             <SelectChip label="Licence" value={licence} options={LICENCE_OPTIONS} onChange={setLicence} active={licence !== 'any'} />
           ) : (
@@ -183,13 +184,16 @@ export function HomePage() {
                   </button>
                 ))}
               </div>
+              {/* With "All sources" the collection narrows the archive's part; Freesound and Commons are mixed in. */}
               <FilterButton
                 label="Collection"
                 value={(iaCollection && ofKind.find((c) => c.id === iaCollection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
                 active={!!iaCollection}
                 onClick={() => setPicking('collections')}
               />
-              <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+              {archiveOnly && (
+                <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
+              )}
             </>
           )}
         </div>
@@ -234,8 +238,19 @@ export function HomePage() {
       )}
 
       <div className="flex items-center gap-2 px-4 pb-1">
-        <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')}${openverse && results.total >= OV_RESULT_CAP ? '+' : ''} results`}</p>
-        {!openverse && sort === 'random' && (
+        <p className="mr-auto min-w-0 text-xs text-muted-foreground">
+          {!showSkeleton && results.items.length > 0 && (
+            <>
+              {results.dealt && (
+                <>
+                  {openverse ? 'Sounds' : 'With sounds'} dealt from <span className="text-foreground">{results.dealt}</span> ·{' '}
+                </>
+              )}
+              {`${results.total.toLocaleString('en-GB')}${openverse && results.total >= OV_RESULT_CAP ? '+' : ''} results`}
+            </>
+          )}
+        </p>
+        {canShuffle && (
           <button
             type="button"
             onClick={() => setShuffle(newShuffle())}
@@ -258,7 +273,7 @@ export function HomePage() {
             active={sortPick !== null}
           />
         )}
-        {!openverse && <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />}
+        {archiveOnly && <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />}
       </div>
 
       <ul>

@@ -40,7 +40,7 @@ There is no account and no server. Everything runs in your browser and talks str
 
 ## What it does
 
-**Search and browse.** One search box, audio or video, and filters for collection, genre, sort and decade. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and dozens more are in the Collection picker, and "All" searches the whole archive. Shuffle deals a random handful from every match. A Source switch at the top changes to Creative Commons sounds from Freesound or Wikimedia Commons (through Openverse), with their licences shown. Tap a result and it plays.
+**Search and browse.** One search box, audio or video, and filters for collection, genre, sort and decade. The Vinyl Box is the default; 78 RPM, George Blood, Old Time Radio, Netlabels, Prelinger and dozens more are in the Collection picker, and "All" searches the whole archive. Shuffle deals a random handful from every match. A Source choice at the top switches to Creative Commons sounds from Freesound or Wikimedia Commons (through Openverse), with their licences shown, or searches all of them at once. Crates can be dug from Freesound and Commons too. Tap a result and it plays.
 
 **Random crates.** On the Dig page, "New crate" pulls 16 random records from the collections and decade you choose. Flip through them as cards, or rifle through a 3D record bin. Every crate is kept in Library, then Crates, until you delete it, so you can go back to one.
 
