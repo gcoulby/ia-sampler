@@ -71,9 +71,13 @@ Keep dependencies minimal. Prefer the platform over a library where it is reason
 - The licence shows under the title in the full player, linking to the source page, and in the download and log sheets. CC0 and the Public Domain Mark start the sample log's clearance on Public domain.
 - The Library of Congress API refused requests from outside a browser (403); not pursued.
 
+### Bing (not possible)
+
+Asked 2026-12-11. Microsoft retired the Bing Search APIs in August 2025; their replacement runs through Azure agents and needs a server and billing. Bing's own pages send no CORS headers, and its video results are mostly YouTube anyway.
+
 ### YouTube (not built)
 
-Discussed 2026-12-11; the owner will decide later. Playing needs only the official embedded player; searching needs a YouTube Data API key in the page (free quota, about 100 searches a day). Embedded playback cannot give a waveform, pitched speed, background playback on iOS or downloads (against YouTube's terms; do not build ripping).
+Discussed 2026-12-11; set aside by the owner the same day. Playing needs only the official embedded player; searching needs a YouTube Data API key in the page (free quota, about 100 searches a day). Embedded playback cannot give a waveform, pitched speed, background playback on iOS or downloads (against YouTube's terms; do not build ripping).
 
 ## Internet Archive API notes
 
@@ -88,7 +92,8 @@ Verify each of these against live responses before building on them. Do not trus
 - More added the same day: Edison, Australian (NFSA) and Bowling Green 78s, Bop Street and Recycled Records, the ARChive of Contemporary Music, Dirty South and Hispanic hip hop tapes, Vaporwave, Airchecks, the Radio Aporee sound map, Universal Newsreels, NASA and Sports.
 - The **Live Music Archive** (`etree`, ~300k concerts) is mediatype `etree`, not `audio` (`mediatypeFor` in `collections.ts`). It is reached only by picking it, so it does not swamp "All".
 - **Genres** (`src/api/genres.ts`, ~50 audio, 15 video) filter on IA's free-text `subject` field. The LP collections use Discogs-style tags ("funk / soul", "stage & screen"), so each genre is an OR of terms, checked live for counts and top results. Music genres add `AND NOT collection:librivoxaudio`, because LibriVox subjects ("comedy", "march", "house") swamp them. Coverage is uneven: a genre narrows, it never finds everything. Notable: about 2,700 78s are tagged "Library Music" (KPM and others).
-- Home: a row of filters that wraps onto a second line rather than scrolling sideways: Audio/Video, Collection and Genre. Sort (Best match, Most played, Newly added, Oldest, Newest, Shuffle) and Decade selects sit on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first. Shuffle deals a random sample from every match (not only the first 10,000), with a dice button to deal again.
+- Home: a row of filters that wraps onto a second line rather than scrolling sideways: Audio/Video, Collection and Genre. Sort (Best match, Most played, Newly added, Oldest, Newest, Shuffle) and Decade selects sit on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first. Shuffle deals a random sample from every match (not only the first 10,000), with a dice button to deal again. Until a sort is picked, browsing (empty search box) uses Shuffle, with a new key each time the app opens, so Home is never the same twice; typing switches to Best match.
+- Home suggestions ("More like {title}", `useSuggestions.ts`): while browsing, six items IA judges similar to one random saved or sampled record. They come from IA's related-items service, `https://be-api.us.archive.org/mds/v1/get_related/all/{identifier}` (CORS `*`, about six hits, often none, no creator or year), then one `advancedsearch` on `identifier:("a" OR "b")` for display fields (`related` and `lookupItems` in `ia.ts`). Up to four records are tried before the section stays away. Records already in the library are left out, and the dice picks another record.
 - Dig: Collections (a filter button, several picks), then Genre and Decade selects. It is stored in the crate spec and applies to the crate's collections of its own kind.
 - **No horizontally scrolling chip strips for filters** (the owner found them awkward on phone and desktop). A filter is a pill showing its value (`FilterButton`) that opens `PickerSheet`: every option in its groups, with a find box (one pick on Home, several on Dig, with a sticky Done). Short lists (sort, decade, the Dig genre) are native selects (`SelectChip`), so phones get their own picker.
 - Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.

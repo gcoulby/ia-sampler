@@ -106,6 +106,20 @@ export function parseSearchResponse(json: unknown): SearchPage {
   return { total, items }
 }
 
+/** IA identifiers use only these characters; anything else is not one, and is not put into a query. */
+export const IDENTIFIER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
+
+/** Identifiers from IA's related-items service (`get_related`), in its order, valid and distinct. */
+export function parseRelated(json: unknown): string[] {
+  const hits = isRecord(json) && isRecord(json.hits) && Array.isArray(json.hits.hits) ? json.hits.hits : []
+  const ids: string[] = []
+  for (const h of hits) {
+    const id = isRecord(h) ? asText(h._id) : undefined
+    if (id && IDENTIFIER_RE.test(id) && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
+
 /** IA reports errors such as DEEP_PAGING as `{ error: "..." }` with HTTP 200. */
 export function searchError(json: unknown): string | undefined {
   return isRecord(json) ? asText(json.error) : undefined

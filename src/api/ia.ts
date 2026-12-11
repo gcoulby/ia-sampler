@@ -1,7 +1,7 @@
 // The only module that talks to archive.org or builds its URLs.
 import { mediatypeFor } from '@/api/collections'
 import { genreClause } from '@/api/genres'
-import { parseMetadata, parseSearchResponse, searchError, type ItemDetails, type MediaKind, type SearchPage } from '@/api/parse'
+import { IDENTIFIER_RE, parseMetadata, parseRelated, parseSearchResponse, searchError, type ItemDetails, type MediaKind, type SearchItem, type SearchPage } from '@/api/parse'
 
 export * from '@/api/parse'
 
@@ -110,6 +110,40 @@ export async function search(params: SearchParams, signal?: AbortSignal): Promis
   const page = parseSearchResponse(json)
   searchCache.set(url, page)
   return page
+}
+
+const relatedCache = new Map<string, string[]>()
+
+/** Items IA judges similar to this one (its "Related" panel): up to about six identifiers, often none. */
+export async function related(identifier: string, signal?: AbortSignal): Promise<string[]> {
+  const cached = relatedCache.get(identifier)
+  if (cached) return cached
+  const res = await fetch(`https://be-api.us.archive.org/mds/v1/get_related/all/${encodeURIComponent(identifier)}`, { signal })
+  if (!res.ok) throw new Error(`Could not load related items (HTTP ${res.status})`)
+  const ids = parseRelated(await res.json())
+  relatedCache.set(identifier, ids)
+  return ids
+}
+
+/** Search-result details for known identifiers, in the order given; ones that are not audio or video are dropped. */
+export async function lookupItems(identifiers: string[], signal?: AbortSignal): Promise<SearchItem[]> {
+  const ids = identifiers.filter((id) => IDENTIFIER_RE.test(id)).slice(0, 50)
+  if (!ids.length) return []
+  const u = new URL(`${BASE}/advancedsearch.php`)
+  u.searchParams.set('q', `identifier:(${ids.map((id) => `"${id}"`).join(' OR ')}) AND mediatype:(audio OR movies OR etree)`)
+  for (const f of ['identifier', 'title', 'creator', 'year', 'date', 'mediatype']) u.searchParams.append('fl[]', f)
+  u.searchParams.set('rows', String(ids.length))
+  u.searchParams.set('output', 'json')
+  const url = u.toString()
+  let page = searchCache.get(url)
+  if (!page) {
+    const res = await fetch(url, { signal })
+    if (!res.ok) throw new Error(`Search failed (HTTP ${res.status})`)
+    page = parseSearchResponse(await res.json())
+    searchCache.set(url, page)
+  }
+  const found = page.items
+  return ids.flatMap((id) => found.find((i) => i.identifier === id) ?? [])
 }
 
 export async function getItem(identifier: string, signal?: AbortSignal): Promise<ItemDetails> {

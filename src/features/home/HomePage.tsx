@@ -13,6 +13,7 @@ import { metaLine } from '@/features/player/names'
 import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
 import { useSearch } from './useSearch'
+import { useSuggestions } from './useSuggestions'
 
 type Sort = Exclude<SortOrder, 'identifier'>
 const SORT_OPTIONS = [
@@ -40,7 +41,8 @@ export function HomePage() {
   const [collection, setCollection] = useState<string | undefined>(collections[0]?.id)
   const [genre, setGenre] = useState<string | undefined>()
   const [decade, setDecade] = useState('any')
-  const [sort, setSort] = useState<Sort>('best')
+  // Until a sort is picked, browsing shuffles (so Home is different each time the app opens) and a search ranks by best match.
+  const [sortPick, setSortPick] = useState<Sort | null>(null)
   // Names the current shuffle; a new key deals a fresh random sample from every match, not only the first 10,000.
   const [shuffle, setShuffle] = useState(newShuffle)
   const [picking, setPicking] = useState<'collections' | 'genres' | null>(null)
@@ -50,6 +52,9 @@ export function HomePage() {
   const openverse = openverseSources.some((s) => s.id === collection)
   const genresOfKind = genres.filter((g) => g.kind === kind)
   const query = useDebounced(text.trim(), 400)
+  const sort: Sort = sortPick ?? (query ? 'best' : 'random')
+  const browsing = !query && !openverse
+  const suggestions = useSuggestions(browsing)
   const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
   const results = useSearch(
     openverse
@@ -158,6 +163,44 @@ export function HomePage() {
         </div>
       </div>
 
+      {browsing && (suggestions.items.length > 0 || suggestions.loading) && (
+        <section aria-labelledby="like-heading" className="pb-3">
+          <div className="flex items-center gap-2 px-4 pb-1">
+            <h2 id="like-heading" className="mr-auto min-w-0 truncate text-sm font-semibold">
+              {suggestions.seed ? <>More like <span className="text-primary">{suggestions.seed.title}</span></> : 'More like your library'}
+            </h2>
+            {suggestions.canChange && (
+            <button
+              type="button"
+              onClick={suggestions.another}
+              disabled={suggestions.loading}
+              aria-label="Suggest something else"
+              title="Suggest something else"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card hover:bg-muted disabled:opacity-50"
+            >
+              <Dices className="size-4" />
+            </button>
+            )}
+          </div>
+          <ul>
+            {suggestions.loading
+              ? Array.from({ length: 3 }, (_, i) => <li key={i}><ResultRowSkeleton /></li>)
+              : suggestions.items.map((stub, index) => (
+                  <li key={stub.identifier}>
+                    <ResultRow
+                      title={stub.title}
+                      subtitle={metaLine(stub)}
+                      thumbnailUrl={stub.thumbnailUrl}
+                      active={player.track?.identifier === stub.identifier}
+                      onSelect={() => player.open(suggestions.items, index)}
+                      action={<SaveToggle stub={stub} />}
+                    />
+                  </li>
+                ))}
+          </ul>
+        </section>
+      )}
+
       <div className="flex items-center gap-2 px-4 pb-1">
         <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')}${openverse && results.total >= OV_RESULT_CAP ? '+' : ''} results`}</p>
         {!openverse && sort === 'random' && (
@@ -178,9 +221,9 @@ export function HomePage() {
             options={SORT_OPTIONS}
             onChange={(v) => {
               if (v === 'random') setShuffle(newShuffle())
-              setSort(v)
+              setSortPick(v)
             }}
-            active={sort !== 'best'}
+            active={sortPick !== null}
           />
         )}
         {!openverse && <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />}
