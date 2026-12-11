@@ -26,8 +26,8 @@ const fresh = (key: string): SearchState => ({ key, items: [], total: 0, page: 0
 export type SourceId = 'all' | 'ia' | (typeof openverseSources)[number]['id']
 
 /**
- * The filters on Home. Collection, genre, years and sort apply to the Internet Archive only; the
- * licence to Openverse only.
+ * The filters on Home. Collection, genre, years and sort apply to the Internet Archive only (with
+ * "All sources", collection and sort narrow its part); the licence applies to Openverse only.
  */
 export type SearchFilters = Pick<SearchParams, 'text' | 'kind' | 'collection' | 'genre' | 'years' | 'sort' | 'shuffle'> & {
   source: SourceId
@@ -83,9 +83,10 @@ async function fetchResults(f: SearchFilters, page: number, signal?: AbortSignal
   const ov = openverseSources.find((s) => s.id === f.source)
   if (ov) return fetchOpenverse(f, ov.source, page, signal)
   if (f.source === 'ia') return fetchArchive(f, page, signal)
-  // Everything: the whole archive, mixed with all of Openverse for audio. Openverse is the
-  // smaller part and more often rate-limited, so its failure leaves the archive's results showing.
-  const all = { ...f, collection: undefined, genre: undefined, years: undefined }
+  // Everything: the archive (narrowed by collection, if one is picked), mixed with all of Openverse
+  // for audio. Openverse is the smaller part and more often rate-limited, so its failure leaves the
+  // archive's results showing. Genre and decade cannot apply to Openverse, so they are left out.
+  const all = { ...f, genre: undefined, years: undefined }
   const both = f.kind === 'audio' && page <= OV_PAGES
   const [ia, cc] = await Promise.all([
     fetchArchive(all, page, signal),

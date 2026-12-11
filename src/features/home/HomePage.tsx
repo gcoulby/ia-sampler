@@ -71,7 +71,7 @@ export function HomePage() {
       ? { source, text: query, kind: 'audio', licence, shuffle }
       : archiveOnly
         ? { source, text: query, kind, collection: iaCollection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined }
-        : { source, text: query, kind, sort, shuffle },
+        : { source, text: query, kind, collection: iaCollection, sort, shuffle },
   )
   const canShuffle = openverse ? !query : sort === 'random' || (source === 'all' && !query && kind === 'audio')
   const stubs = results.items
@@ -164,8 +164,8 @@ export function HomePage() {
 
         {/* Filters wrap onto a second line rather than scrolling sideways. */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Openverse has no collection, genre, year or sort filters; it has licences instead. Collection,
-              genre and decade exist only on the archive, so "All sources" leaves them out. */}
+          {/* Openverse has no collection, genre, year or sort filters; it has licences instead. Genre and
+              decade exist only on the archive, so "All sources" leaves them out. */}
           {openverse ? (
             <SelectChip label="Licence" value={licence} options={LICENCE_OPTIONS} onChange={setLicence} active={licence !== 'any'} />
           ) : (
@@ -184,16 +184,15 @@ export function HomePage() {
                   </button>
                 ))}
               </div>
+              {/* With "All sources" the collection narrows the archive's part; Freesound and Commons are mixed in. */}
+              <FilterButton
+                label="Collection"
+                value={(iaCollection && ofKind.find((c) => c.id === iaCollection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
+                active={!!iaCollection}
+                onClick={() => setPicking('collections')}
+              />
               {archiveOnly && (
-                <>
-                  <FilterButton
-                    label="Collection"
-                    value={(iaCollection && ofKind.find((c) => c.id === iaCollection)?.label) || (kind === 'audio' ? 'All audio' : 'All video')}
-                    active={!!iaCollection}
-                    onClick={() => setPicking('collections')}
-                  />
-                  <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
-                </>
+                <FilterButton label="Genre" value={genre ? genreLabel(genre) : 'Any genre'} active={!!genre} onClick={() => setPicking('genres')} />
               )}
             </>
           )}
