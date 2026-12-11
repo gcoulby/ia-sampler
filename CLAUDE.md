@@ -68,7 +68,7 @@ Verify each of these against live responses before building on them. Do not trus
 - More added the same day: Edison, Australian (NFSA) and Bowling Green 78s, Bop Street and Recycled Records, the ARChive of Contemporary Music, Dirty South and Hispanic hip hop tapes, Vaporwave, Airchecks, the Radio Aporee sound map, Universal Newsreels, NASA and Sports.
 - The **Live Music Archive** (`etree`, ~300k concerts) is mediatype `etree`, not `audio` (`mediatypeFor` in `collections.ts`). It is reached only by picking it, so it does not swamp "All".
 - **Genres** (`src/api/genres.ts`, ~50 audio, 15 video) filter on IA's free-text `subject` field. The LP collections use Discogs-style tags ("funk / soul", "stage & screen"), so each genre is an OR of terms, checked live for counts and top results. Music genres add `AND NOT collection:librivoxaudio`, because LibriVox subjects ("comedy", "march", "house") swamp them. Coverage is uneven: a genre narrows, it never finds everything. Notable: about 2,700 78s are tagged "Library Music" (KPM and others).
-- Home: a row of filters that wraps onto a second line rather than scrolling sideways: Audio/Video, Collection and Genre. Sort (Best match, Most played, Newly added, Oldest, Newest) and Decade selects sit on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first.
+- Home: a row of filters that wraps onto a second line rather than scrolling sideways: Audio/Video, Collection and Genre. Sort (Best match, Most played, Newly added, Oldest, Newest, Shuffle) and Decade selects sit on the results line. Year sorts add `year:[1 TO 3000]` so items with no year do not come first. Shuffle deals a random sample from every match (not only the first 10,000), with a dice button to deal again.
 - Dig: Collections (a filter button, several picks), then Genre and Decade selects. It is stored in the crate spec and applies to the crate's collections of its own kind.
 - **No horizontally scrolling chip strips for filters** (the owner found them awkward on phone and desktop). A filter is a pill showing its value (`FilterButton`) that opens `PickerSheet`: every option in its groups, with a find box (one pick on Home, several on Dig, with a sticky Done). Short lists (sort, decade, the Dig genre) are native selects (`SelectChip`), so phones get their own picker.
 - Some items are huge (for example `Trancemaster`: 787 MP3s nested in folders). Do not assume one file per item.
@@ -88,9 +88,9 @@ Spike page: `spike/index.html` (throwaway). Run `python3 -m http.server 5299` in
 - Items often hold several VBR MP3s (for example different EQ transfers of one 78). Originals are often huge WAVs, around 280 MB for 3 min. Always show the size before downloading.
 - Collections exist (item counts): 78rpm 334k, georgeblood 187k, oldtimeradio 58k, audio_music 556k, netlabels 81k, prelinger 10.6k. Collections can contain other media types (a book turned up in 78rpm), so always filter by `mediatype`.
 - Deep paging: `advancedsearch` returns a `DEEP_PAGING` error past 10,000 results (`page*rows > 10000`).
-- `sort[]=random` works, but seeded variants (`random_1234`) are rejected, and results are cached server-side per exact URL. Repeating a URL returns the same "random" set. Unknown query params are rejected, so you cannot add a cache-buster.
+- `sort[]=random` works, but seeded variants (`random_1234`) are rejected, and results are cached server-side per exact URL. Repeating a URL returns the same "random" set. Unknown query params are rejected, so you cannot add a cache-buster. **But the query text is free:** a clause excluding an identifier nobody uses (`NOT identifier:dig-shuffle-{key}`, `shuffleClause` in `ia.ts`) changes the URL without changing the matches, so each key gets a fresh random sample of *all* matches, in one request (checked 2026-12-11: 78rpm, all 14M audio items, and with genre and year filters). The same key repeats the same sample. Random pages are stable per URL; de-duplicate across pages anyway.
 - The scrape API (`services/search/v1/scrape`) is **unreliable**. It returned results for a different, earlier query several times, and once an empty set. Do not use it without checking that the results match the query.
-- Decision for crates: a client-side seeded PRNG picks collection, decade/year and page (within the 10k window, stable sort), then picks items. Also store the resulting identifier list with the seed, so reopening a crate never depends on the index staying the same.
+- Decision for crates (revised 2026-12-11): the paging approach only ever reached the first 10,000 items of a collection (3% of 78rpm), so crates now use the shuffle clause. Store the resulting identifier list with the seed, so reopening a crate never depends on the index staying the same.
 
 Known risks to test early:
 
@@ -116,13 +116,13 @@ Known risks to test early:
 
 As built (step 6):
 
-- Choices: any of the collections (at least one), an optional genre and an optional decade. They are kept in localStorage. A crate is 16 records.
+- Choices: any of the collections or All audio / All video (`everything` and `crateSources` in `collections.ts`; at least one), an optional genre and an optional decade. They are kept in localStorage. A crate is 16 records.
 - `src/features/crate/seed.ts` (pure, tested):
   1. mulberry32 is seeded from a random 32-bit seed (shown in base 36, such as `at104a`).
-  2. For each slot it picks a collection, with equal weight so the Vinyl Box is not drowned by 78rpm.
-  3. It picks a random page of 50 within the 10k window. Search uses `sort[]=identifier asc`, so page contents are stable.
-  4. It takes distinct items at random from each page, topping up from leftovers.
-- `buildCrate` makes one count request per collection plus one request per distinct page, usually about 1 s in all.
+  2. For each slot it picks a collection, with equal weight so the Vinyl Box is not drowned by 78rpm (`planDraws`).
+  3. Each collection gives one random sample of 50 from all its matches (`sort: 'random'`, shuffle key `drawKey(seed, i)`).
+  4. It takes distinct items at random from each sample, topping up from leftovers.
+- `buildCrate` makes one request per collection in the crate, usually under 1 s in all.
 - Crates are stored in IndexedDB (`crates`, db version 3) with their identifier lists. Every one is kept until deleted (no cap; each is a few KB), and the latest reopens on load. Reopening never re-queries IA. `useCrates` is a module-level store shared by the Dig page and the Library.
 - While a crate is showing, the choices fold into one line (a summary such as "The Vinyl Box · Funk · 1970s" that opens them, beside a compact New crate button), to leave room for browsing. The intro shows only before the first crate.
 - UI: a horizontal snap strip of cards (artwork, play, save), an n / N counter, "Play all" (queues the crate), and a "Your crates" link.

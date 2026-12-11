@@ -18,11 +18,10 @@ export interface SearchParams {
   rows?: number
   /** Inclusive year range, such as a decade. Items with no year are left out. */
   years?: [number, number]
-  /**
-   * 'identifier' gives a stable order, so the same page number returns the same items (crates rely on it).
-   * Default: relevance, or most downloaded when there is no text.
-   */
+  /** Default: relevance, or most downloaded when there is no text. */
   sort?: SortOrder
+  /** With sort 'random': names the shuffle. The same key gives the same order; a new key, a fresh one. */
+  shuffle?: string
   /** A genre id from `genres.ts`, matched against `subject`. */
   genre?: string
 }
@@ -32,9 +31,10 @@ export interface SearchParams {
  * - popular: most downloaded
  * - added: newest uploads first
  * - oldest / newest: by year; items with no year are left out
- * - identifier: a stable order, so the same page number returns the same items (crates rely on it)
+ * - identifier: a stable order, so the same page number returns the same items
+ * - random: a random sample of every match, not only the first 10,000 (see `shuffle`)
  */
-export type SortOrder = 'best' | 'popular' | 'added' | 'oldest' | 'newest' | 'identifier'
+export type SortOrder = 'best' | 'popular' | 'added' | 'oldest' | 'newest' | 'identifier' | 'random'
 
 const SORTS: Record<Exclude<SortOrder, 'best'>, string> = {
   popular: 'downloads desc',
@@ -42,6 +42,7 @@ const SORTS: Record<Exclude<SortOrder, 'best'>, string> = {
   oldest: 'year asc',
   newest: 'year desc',
   identifier: 'identifier asc',
+  random: 'random',
 }
 
 /** Brackets that would break the Lucene query if left unbalanced. Quotes are left alone for phrase search. */
@@ -49,7 +50,22 @@ function cleanText(text: string): string {
   return text.replace(/[()[\]{}\\]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-export function buildSearchQuery({ text, kind, collection, years, genre, sort }: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years' | 'genre' | 'sort'>): string {
+/**
+ * IA caches each search URL, so `sort[]=random` repeats the same "random" set, and it rejects unknown
+ * parameters, so a cache-buster cannot be added. A clause that excludes one identifier nobody uses
+ * changes the URL without changing the matches: each key gets its own random draw from all of them.
+ */
+const shuffleClause = (key: string) => `NOT identifier:dig-shuffle-${key.toLowerCase().replace(/[^a-z0-9]/g, '') || '0'}`
+
+export function buildSearchQuery({
+  text,
+  kind,
+  collection,
+  years,
+  genre,
+  sort,
+  shuffle,
+}: Pick<SearchParams, 'text' | 'kind' | 'collection' | 'years' | 'genre' | 'sort' | 'shuffle'>): string {
   const parts = [`mediatype:${mediatypeFor(kind, collection)}`]
   if (collection) parts.push(`collection:${collection}`)
   if (years) parts.push(`year:[${Math.trunc(years[0])} TO ${Math.trunc(years[1])}]`)
@@ -59,6 +75,7 @@ export function buildSearchQuery({ text, kind, collection, years, genre, sort }:
   if (g) parts.push(`(${g})`)
   const t = cleanText(text)
   if (t) parts.push(`(${t})`)
+  if (sort === 'random') parts.push(shuffleClause(shuffle ?? ''))
   return parts.join(' AND ')
 }
 

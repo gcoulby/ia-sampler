@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { Dices, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { collectionLabel, collections } from '@/api/collections'
 import { genreLabel, genres } from '@/api/genres'
@@ -21,7 +21,10 @@ const SORT_OPTIONS = [
   ['added', 'Newly added'],
   ['oldest', 'Oldest'],
   ['newest', 'Newest'],
+  ['random', 'Shuffle'],
 ] as const satisfies readonly (readonly [Sort, string])[]
+
+const newShuffle = () => Math.floor(Math.random() * 2 ** 32).toString(36)
 
 const DECADE_OPTIONS = [['any', 'Any year'], ...DECADES.map((d) => [String(d), `${d}s`] as const)] as const
 
@@ -32,12 +35,14 @@ export function HomePage() {
   const [genre, setGenre] = useState<string | undefined>()
   const [decade, setDecade] = useState('any')
   const [sort, setSort] = useState<Sort>('best')
+  // Names the current shuffle; a new key deals a fresh random sample from every match, not only the first 10,000.
+  const [shuffle, setShuffle] = useState(newShuffle)
   const [picking, setPicking] = useState<'collections' | 'genres' | null>(null)
   const ofKind = collections.filter((c) => c.kind === kind)
   const genresOfKind = genres.filter((g) => g.kind === kind)
   const query = useDebounced(text.trim(), 400)
   const years = useMemo(() => (decade === 'any' ? undefined : decadeYears(Number(decade))), [decade])
-  const results = useSearch({ text: query, kind, collection, genre, years, sort })
+  const results = useSearch({ text: query, kind, collection, genre, years, sort, shuffle: sort === 'random' ? shuffle : undefined })
   const stubs = useMemo(() => results.items.map((i) => stubFromSearch(i, kind)), [results.items, kind])
   const player = usePlayer()
   const sentinel = useRef<HTMLDivElement>(null)
@@ -137,7 +142,27 @@ export function HomePage() {
 
       <div className="flex items-center gap-2 px-4 pb-1">
         <p className="mr-auto text-xs text-muted-foreground">{!showSkeleton && results.items.length > 0 && `${results.total.toLocaleString('en-GB')} results`}</p>
-        <SelectChip label="Sort" value={sort} options={SORT_OPTIONS} onChange={setSort} active={sort !== 'best'} />
+        {sort === 'random' && (
+          <button
+            type="button"
+            onClick={() => setShuffle(newShuffle())}
+            aria-label="Shuffle again"
+            title="Shuffle again"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card hover:bg-muted"
+          >
+            <Dices className="size-4" />
+          </button>
+        )}
+        <SelectChip
+          label="Sort"
+          value={sort}
+          options={SORT_OPTIONS}
+          onChange={(v) => {
+            if (v === 'random') setShuffle(newShuffle())
+            setSort(v)
+          }}
+          active={sort !== 'best'}
+        />
         <SelectChip label="Decade" value={decade} options={DECADE_OPTIONS} onChange={setDecade} active={decade !== 'any'} />
       </div>
 

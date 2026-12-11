@@ -157,6 +157,13 @@ describe('URL helpers', () => {
     expect(buildSearchQuery({ text: '', kind: 'audio', genre: 'no-such-genre' })).toBe('mediatype:audio')
   })
 
+  it('names a random draw with a harmless clause, so each shuffle key gets its own', () => {
+    const q = buildSearchQuery({ text: '', kind: 'audio', collection: '78rpm', sort: 'random', shuffle: 'At104a/2' })
+    expect(q).toBe('mediatype:audio AND collection:78rpm AND NOT identifier:dig-shuffle-at104a2')
+    expect(searchUrl({ text: '', kind: 'audio', sort: 'random', shuffle: 'x' })).toContain('sort%5B%5D=random')
+    expect(buildSearchQuery({ text: '', kind: 'audio', sort: 'popular', shuffle: 'x' })).toBe('mediatype:audio')
+  })
+
   it('searches the Live Music Archive as mediatype etree', () => {
     expect(buildSearchQuery({ text: '', kind: 'audio', collection: 'etree' })).toBe('mediatype:etree AND collection:etree')
   })

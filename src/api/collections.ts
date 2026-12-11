@@ -80,11 +80,23 @@ export const collections: Collection[] = [
 
 /**
  * IA files the Live Music Archive's concerts as mediatype "etree", not "audio". It is reached only
- * through its own chip: 300,000 concerts sorted by downloads would bury everything else in "All".
+ * by picking it: 300,000 concerts sorted by downloads would bury everything else in "All".
  */
 export const mediatypeFor = (kind: MediaKind, collection?: string) => (collection === 'etree' ? 'etree' : kind)
 
-export const collectionLabel = (id: string) => collections.find((c) => c.id === id)?.label ?? id
+/** Crate sources beyond the collections: every audio or every video item on IA (14 and 18 million on 2026-12-11). */
+export const everything: Collection[] = [
+  { id: 'all:audio', label: 'All audio', kind: 'audio', group: 'Everything' },
+  { id: 'all:movies', label: 'All video', kind: 'movies', group: 'Everything' },
+]
+
+/** What a crate can draw from: everything, then every collection. */
+export const crateSources: Collection[] = [...everything, ...collections]
+
+/** The search filter for a crate source: no collection for the "everything" ones. */
+export const sourceCollection = (id: string) => (everything.some((e) => e.id === id) ? undefined : id)
+
+export const collectionLabel = (id: string) => crateSources.find((c) => c.id === id)?.label ?? id
 
 /** Collections (or genres) in their groups, in list order. */
 export function groupCollections<T extends { group: string }>(list: T[]) {

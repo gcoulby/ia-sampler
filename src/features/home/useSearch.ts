@@ -15,11 +15,11 @@ interface SearchState {
 const fresh = (key: string): SearchState => ({ key, items: [], total: 0, page: 0, loading: true, error: null })
 
 /** Paged IA search. Results reset when the query changes; loadMore fetches the next page. */
-export type SearchFilters = Pick<SearchParams, 'text' | 'kind' | 'collection' | 'genre' | 'years' | 'sort'>
+export type SearchFilters = Pick<SearchParams, 'text' | 'kind' | 'collection' | 'genre' | 'years' | 'sort' | 'shuffle'>
 
 export function useSearch(filters: SearchFilters) {
-  const { text, kind, collection, genre, years, sort } = filters
-  const key = JSON.stringify([kind, collection, genre, years, sort, text])
+  const { text, kind, collection, genre, years, sort, shuffle } = filters
+  const key = JSON.stringify([kind, collection, genre, years, sort, shuffle, text])
   const [stored, setStored] = useState<SearchState>(() => fresh(key))
   // State left over from a previous query is never shown.
   const state = stored.key === key ? stored : fresh(key)
@@ -29,7 +29,7 @@ export function useSearch(filters: SearchFilters) {
   const fetchPage = useCallback(
     (page: number, signal?: AbortSignal) => {
       busy.current = true
-      search({ text, kind, collection, genre, years, sort, page, rows: ROWS }, signal)
+      search({ text, kind, collection, genre, years, sort, shuffle, page, rows: ROWS }, signal)
         .then((res) => {
           if (keyRef.current !== key) return
           setStored((s) => {
@@ -48,7 +48,7 @@ export function useSearch(filters: SearchFilters) {
           if (keyRef.current === key) busy.current = false
         })
     },
-    [key, text, kind, collection, genre, years, sort],
+    [key, text, kind, collection, genre, years, sort, shuffle],
   )
 
   useEffect(() => {

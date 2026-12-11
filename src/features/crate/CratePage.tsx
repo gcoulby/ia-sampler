@@ -1,6 +1,6 @@
 import { Box, ChevronDown, ChevronRight, Dices, GalleryHorizontal, Play, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { collectionLabel, collections } from '@/api/collections'
+import { collectionLabel, collections, crateSources } from '@/api/collections'
 import { genres } from '@/api/genres'
 import { usePlayer, type TrackStub } from '@/audio/player-context'
 import { Artwork } from '@/components/Artwork'
@@ -30,7 +30,7 @@ function loadOptions(): CrateSpec {
     const raw: unknown = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null')
     if (!raw || typeof raw !== 'object') return fallback
     const o = raw as Partial<CrateSpec>
-    const cols = Array.isArray(o.collections) ? o.collections.filter((c) => collections.some((x) => x.id === c)) : []
+    const cols = Array.isArray(o.collections) ? o.collections.filter((c) => crateSources.some((x) => x.id === c)) : []
     return {
       collections: cols.length ? cols : fallback.collections,
       decade: typeof o.decade === 'number' && DECADES.includes(o.decade) ? o.decade : null,
@@ -219,7 +219,7 @@ export function CratePage() {
           {picking && (
             <PickerSheet
               title="Collections"
-              list={collections}
+              list={crateSources}
               isOn={(id) => options.collections.includes(id)}
               onPick={toggleCollection}
               onClose={() => setPicking(false)}
